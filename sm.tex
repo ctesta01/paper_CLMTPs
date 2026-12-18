@@ -16,10 +16,18 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\R}{\mathbb{R}}
 \renewcommand{\d}{\mathsf{d}}
-\newcommand{\Pn}{\mathbb{P}_n}
+\newcommand{\Pn}{\E_{P_n}}  % empirical mean, as in the main text
 \newcommand{\ind}{\mathds{1}}
 \usepackage{xcolor}
 \usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{etoolbox}
+\AtBeginEnvironment{algorithm}{\singlespacing}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\renewcommand{\thealgorithm}{\arabic{algorithm}}
+\floatname{algorithm}{Web Algorithm}
 % ---- red editorial notes: set \showtodosfalse to render a clean copy ----
 \newif\ifshowtodos
 \showtodosfalse
@@ -126,6 +134,56 @@ The contrast result follows by linearity of conditional expectation.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \webappendix{Subgroup estimators}\label{app:subgroup}
 
+\subsection{Cross-fitted pseudo-outcomes and the one-step estimator}
+
+Web Algorithm~\ref{alg:onestep} gives, in full, the cross-fitted nuisance
+estimation and pseudo-outcome construction of Section 3.1 of the main text
+together with the one-step subgroup estimator of equation (6); the targeted
+estimator (Algorithm 1 of the main text) takes lines 1--9 as its input.
+
+\begin{algorithm}[H]
+\caption{Cross-fitted pseudo-outcomes and one-step subgroup CLMTP estimator}
+\label{alg:onestep}
+\begin{algorithmic}[1]
+\Require data $(O_i)_{i=1}^n$; policy $\d$; subgroup support
+  $\mathcal V=(v_1,\ldots,v_K)$; folds $\mathcal I_1,\ldots,\mathcal I_J$;
+  nuisance learners
+\For{cross-fold splits $j = 1,\ldots,J$} \Comment{cross-fitted nuisance estimation}
+  \State $\widehat r_{t,j}^{\d} \gets$ density-ratio estimate of
+    $r_t^{\d}$ fit on $\mathcal I_{-j}$, \quad $t=0,\ldots,T$
+  \State $\widehat m_{T,j}^{\d} \gets$ regression of $Y$ on $(A_T,H_T)$ fit
+    on $\mathcal I_{-j}$
+  \For{$t = T-1,\ldots,0$}
+    \State $\widehat m_{t,j}^{\d} \gets$ regression of
+      $\widehat m_{t+1,j}^{\d}(A_{t+1}^{\d},H_{t+1})$ on $(A_t,H_t)$ fit on
+      $\mathcal I_{-j}$
+  \EndFor
+\EndFor
+\For{study units $i = 1,\ldots,n$} \Comment{pseudo-outcomes, evaluated out of fold}
+  \State $\widehat\omega_{s,i}^{\d} \gets \prod_{t=0}^{s}
+    \widehat r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, \quad $s=0,\ldots,T$
+  \State $\widehat\Delta_{s,i}^{\d} \gets
+    \widehat m_{s+1,j(i)}^{\d}(A_{s+1,i}^{\d},H_{s+1,i}) -
+    \widehat m_{s,j(i)}^{\d}(A_{s,i},H_{s,i})$ for $s<T$;\quad
+    $\widehat\Delta_{T,i}^{\d} \gets Y_i - \widehat m_{T,j(i)}^{\d}(A_{T,i},H_{T,i})$
+  \State $\widehat\varphi_{\d,i} \gets
+    \widehat m_{0,j(i)}^{\d}(A_{0,i}^{\d},L_{0,i}) +
+    \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d}$
+\EndFor
+\State $\widehat p_v \gets \Pn\{\ind(V=v)\}$ for $v\in\mathcal V$
+\State $\widehat\theta_{\d,\mathrm{os}}(v) \gets
+  \Pn\{\ind(V=v)\,\widehat\varphi_{\d}\}/\widehat p_v$ for $v\in\mathcal V$
+  \Comment{one-step estimator}
+\State $\widehat D_{\d,v}(O_i) \gets \dfrac{\ind(V_i=v)}{\widehat p_v}\big\{
+  \widehat\varphi_{\d,i} - \widehat\theta_{\d,\mathrm{os}}(v)\big\}$
+\Ensure $\{\widehat\theta_{\d,\mathrm{os}}(v)\}_{v\in\mathcal V}$,
+  $\{\widehat D_{\d,v}(O_i)\}_{i,v}$, and the pseudo-outcomes
+  $\{\widehat\varphi_{\d,i}\}_{i=1}^n$; for two policies,
+  $\widehat\tau(v)\gets\widehat\theta_{\d_1}(v)-\widehat\theta_{\d_0}(v)$ and
+  $\widehat D_{\tau,v}\gets\widehat D_{\d_1,v}-\widehat D_{\d_0,v}$
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Efficient influence function of the subgroup parameter}
 
 Write $\theta_{\d}(v) = \Psi_v(P) = \E_P\{\ind(V=v)\theta_{\d,P}(V)\}/
@@ -142,7 +200,7 @@ p_v$. The delta method for the ratio yields
   D_{\d,v}(O) = \frac{\ind(V=v)}{p_v}\{\varphi_{\d}(O;\eta^{\d}) -
   \theta_{\d}(v)\},
 \]
-which is equation (4) of the main text. \todo{Check the equation number
+which is equation (5) of the main text. \todo{Check the equation number
 after compiling the main text.} \hfill$\square$
 
 \subsection{Proof of Theorem 1}
@@ -158,17 +216,18 @@ cross-fitted nuisance estimates held fixed. By the definition of the subgroup
 parameter and the efficient influence function,
 \[
   \widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v)
-  = (\Pn-P_0)D_{\d,v} + \Pn\widehat D_{\d,v} + R_{\d,n}(v) + o_p(n^{-1/2}).
+  = \{\Pn - \E_{P_0}\}\{D_{\d,v}\} + \Pn\{\widehat D_{\d,v}\} + R_{\d,n}(v)
+  + o_p(n^{-1/2}).
 \]
-The empirical estimating equation term $\Pn\widehat D_{\d,v}$ is
+The empirical estimating equation term $\Pn\{\widehat D_{\d,v}\}$ is
 $o_p(n^{-1/2})$ by the targeting step: the fluctuation at each time $s$
 solves the score equation $\Pn\{\widehat H_{s,v}^{\d}(O)\widehat
 \Delta_{s}^{\d,*}\} = 0$ for every $v$ simultaneously, and the backward
 recursion ensures the plug-in term matches. The cross-fitting construction
 removes the need for Donsker restrictions on the estimated nuisance functions
 and allows the leading empirical process term to be evaluated at the fixed
-true influence function; the difference $(\Pn - P_0)(\widehat D_{\d,v} -
-D_{\d,v})$ is $o_p(n^{-1/2})$ by condition (v) of Assumption 6 and the
+true influence function; the difference $\{\Pn - \E_{P_0}\}\{\widehat D_{\d,v} -
+D_{\d,v}\}$ is $o_p(n^{-1/2})$ by condition (v) of Assumption 6 and the
 standard cross-fitting argument \citep{kennedyOptimalDoublyRobust2023a}.
 
 For the remainder, write $R_{\d,n}(v) = b^{\d}(v;\widehat\eta^*)$, where
@@ -178,7 +237,7 @@ Proposition 2 and the Cauchy--Schwarz bound (main text equation
 r_s^{\d}\|_{2,v}\|\widehat m_s^{\d,*} - m_s^{\d}\|_{2,v} = o_p(n^{-1/2})$
 under condition (vi), since the fluctuation changes $\widehat m_s^{\d}$ by an
 $O_p(n^{-1/2})$ perturbation in $\|\cdot\|_{2,v}$. Thus
-$\widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v) = \Pn D_{\d,v} +
+$\widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v) = \Pn\{D_{\d,v}\} +
 o_p(n^{-1/2})$. The multivariate central limit theorem gives the joint normal
 limit over $v\in\mathcal V$, and efficiency follows because $D_{\d,v}$ is the
 efficient influence function. Consistency of $\widehat\Sigma_\tau$ follows
@@ -250,8 +309,8 @@ $\partial_\beta\E\,U = -M$, gives the stated form. \hfill$\square$
 
 \subsection{Proof of Theorem 3}
 
-Writing $\widehat\beta_{\d} - \beta_{\d} = \widehat M^{-1}\Pn\,h\,b\,
-(\widehat\varphi_{\d} - b^\top\beta_{\d})$ and decomposing
+Writing $\widehat\beta_{\d} - \beta_{\d} = \widehat M^{-1}\Pn\{h\,\mathrm{b}\,
+(\widehat\varphi_{\d} - \mathrm{b}^\top\beta_{\d})\}$ and decomposing
 $\widehat\varphi_{\d} = \varphi_{\d}(O;\eta_0^{\d}) + b^{\d}(V;D^n) +
 e_{D^n}(O)$ as in the proof of Theorem 2, the term involving
 $\varphi_{\d}(O;\eta_0^{\d})$ yields the influence-function expansion, the
