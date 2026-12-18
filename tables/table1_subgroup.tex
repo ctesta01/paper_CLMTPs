@@ -1,0 +1,42 @@
+\begin{tabular}{llrlrrrrr}
+\hline
+DGP & Nuisance & $n$ & Method & Mean estimate & Truth & Bias & Coverage & MSE \\
+\hline
+simple & GLM & 500 & one-step & -0.367 & -0.370 & 0.003 & 0.930 & 0.0023 \\
+simple & GLM & 500 & TMLE & -0.367 & -0.370 & 0.003 & 0.940 & 0.0023 \\
+simple & GLM & 1000 & one-step & -0.370 & -0.370 & 0.001 & 0.920 & 0.0018 \\
+simple & GLM & 1000 & TMLE & -0.370 & -0.370 & 0.001 & 0.920 & 0.0018 \\
+simple & GLM & 2000 & one-step & -0.363 & -0.370 & 0.007 & 0.940 & 0.0007 \\
+simple & GLM & 2000 & TMLE & -0.363 & -0.370 & 0.007 & 0.940 & 0.0007 \\
+simple & GLM & 4000 & one-step & -0.366 & -0.370 & 0.004 & 0.950 & 0.0003 \\
+simple & GLM & 4000 & TMLE & -0.366 & -0.370 & 0.004 & 0.950 & 0.0003 \\
+simple & super learner & 1000 & one-step & -0.381 & -0.370 & -0.011 & 0.933 & 0.0014 \\
+simple & super learner & 1000 & TMLE & -0.381 & -0.370 & -0.011 & 0.933 & 0.0014 \\
+simple & oracle & 500 & one-step & -0.372 & -0.370 & -0.002 & 0.950 & 0.0029 \\
+simple & oracle & 500 & TMLE & -0.372 & -0.370 & -0.002 & 0.950 & 0.0030 \\
+simple & oracle & 1000 & one-step & -0.370 & -0.370 & 0.000 & 0.960 & 0.0010 \\
+simple & oracle & 1000 & TMLE & -0.369 & -0.370 & 0.001 & 0.960 & 0.0010 \\
+simple & oracle & 2000 & one-step & -0.372 & -0.370 & -0.002 & 0.940 & 0.0006 \\
+simple & oracle & 2000 & TMLE & -0.372 & -0.370 & -0.002 & 0.950 & 0.0006 \\
+simple & oracle & 4000 & one-step & -0.368 & -0.370 & 0.003 & 0.960 & 0.0004 \\
+simple & oracle & 4000 & TMLE & -0.368 & -0.370 & 0.002 & 0.960 & 0.0004 \\
+complex & GLM & 500 & one-step & -0.478 & -0.370 & -0.108 & 0.500 & 0.0151 \\
+complex & GLM & 500 & TMLE & -0.479 & -0.370 & -0.108 & 0.500 & 0.0152 \\
+complex & GLM & 1000 & one-step & -0.483 & -0.370 & -0.113 & 0.190 & 0.0141 \\
+complex & GLM & 1000 & TMLE & -0.483 & -0.370 & -0.113 & 0.180 & 0.0142 \\
+complex & GLM & 2000 & one-step & -0.485 & -0.370 & -0.115 & 0.020 & 0.0139 \\
+complex & GLM & 2000 & TMLE & -0.485 & -0.370 & -0.115 & 0.020 & 0.0139 \\
+complex & GLM & 4000 & one-step & -0.489 & -0.370 & -0.119 & 0.000 & 0.0145 \\
+complex & GLM & 4000 & TMLE & -0.489 & -0.370 & -0.119 & 0.000 & 0.0145 \\
+complex & super learner & 1000 & one-step & -0.384 & -0.370 & -0.014 & 0.967 & 0.0020 \\
+complex & super learner & 1000 & TMLE & -0.384 & -0.370 & -0.014 & 0.967 & 0.0020 \\
+complex & oracle & 500 & one-step & -0.374 & -0.370 & -0.003 & 0.970 & 0.0027 \\
+complex & oracle & 500 & TMLE & -0.372 & -0.370 & -0.002 & 0.990 & 0.0024 \\
+complex & oracle & 1000 & one-step & -0.375 & -0.370 & -0.004 & 0.910 & 0.0016 \\
+complex & oracle & 1000 & TMLE & -0.375 & -0.370 & -0.004 & 0.900 & 0.0016 \\
+complex & oracle & 2000 & one-step & -0.368 & -0.370 & 0.002 & 0.940 & 0.0006 \\
+complex & oracle & 2000 & TMLE & -0.369 & -0.370 & 0.002 & 0.930 & 0.0006 \\
+complex & oracle & 4000 & one-step & -0.368 & -0.370 & 0.003 & 0.930 & 0.0003 \\
+complex & oracle & 4000 & TMLE & -0.368 & -0.370 & 0.003 & 0.920 & 0.0003 \\
+\hline
+\end{tabular}

@@ -1,2288 +1,1210 @@
-% NOTE: uncomment if using arXiv format, comment block below otherwise
-\documentclass[11pt]{article}
-
-
-% % NOTE: uncomment if using Biometrika format, comment block below otherwise
-% %% FIX INCOMPATIBILITY OF BIOMETRIKA CLASS WITH LATEX KERNEL
-% %% https://tex.stackexchange.com/questions/575327/extra-endgroup-when-using-the-biometrika-template
-%% save the original kernel definitions
-% \let\latexarabic\arabic
-% \let\latexdocument\document
-% \let\latexenddocument\enddocument
-% %% fix for bad usage of ntheorem
-% \RequirePackage[thmmarks]{ntheorem}
-% \makeatletter
-% \renewtheoremstyle{plain}
-%   {\item[\hskip\labelsep \theorem@headerfont ##1\ \textup{##2}\theorem@separator]}
-%   {\item[\hskip\labelsep \theorem@headerfont ##1\ \textup{##2}\ (##3)\theorem@separator]}
-% \makeatother
-% % \documentclass[lineno]{biometrika}
-% \documentclass[lineno]{biometrika}
-
-
-% load various specifications
-\include{_preamble}
-\zexternaldocument*[supp:]{sm}
-
-
-\makeatletter
-% FOR BIOMETRIKA
-\@ifclassloaded{biometrika}{%
-  % set list of authors
-  \authorlist
+% =============================================================================
+% Efficient estimation of the conditional effects of longitudinal modified
+% treatment policies -- Biometrics (Biometric Methodology) manuscript
+%
+% Compiles with the journal class  biom.cls  (referee option) when it is on
+% the TeX path; otherwise falls back to article in a Biometrics-like referee
+% layout (12pt, 1in margins, double spaced, ~25 lines/page) so that page
+% counts against the 25-page limit are meaningful.
+%
+% Biometrics conventions implemented here:
+%   * abstract <= 225 words, no math; <= 6 keywords, alphabetical
+%   * no footnotes; proofs and long derivations in the Web Appendix (sm.tex)
+%   * tables and figures are placed in the source where first cited; the
+%     endfloat package (loaded by biom.cls in referee mode, and by the
+%     fallback) moves them to the end and leaves "[Table n about here]" markers
+%   * "Supporting Information" and "Data Availability Statement" sections
+%     before the references
+% =============================================================================
+\IfFileExists{biom.cls}{%
+  \documentclass[referee,usenatbib]{biom}%
+  \newif\ifbiomcls\biomclstrue
+  \IfFileExists{biom.bst}{\bibliographystyle{biom}}{\bibliographystyle{apalike}}
 }{%
-%% FOR ARXIV
-  \usepackage{amsthm}
-  \newtheorem{corollary}[theorem]{Corollary}
-  \author{\authorlist}
-  \date{\today}
+  \documentclass[12pt]{article}%
+  \newif\ifbiomcls\biomclsfalse
+  \usepackage[margin=1in]{geometry}
+  \usepackage{natbib}
+  \bibliographystyle{apalike}
 }
-\makeatother
-\title{\titlepaper}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+% biom.cls uses the old `theorem' package, which clashes with amsthm; load
+% amsthm only in the article fallback and add the one environment biom lacks.
+\ifbiomcls
+  \newtheorem{proposition}{Proposition}
+\else
+  \doublespacing
+  \usepackage{amsthm}
+  \newtheorem{theorem}{Theorem}
+  \newtheorem{proposition}{Proposition}
+  \newtheorem{corollary}{Corollary}
+  \newtheorem{assumption}{Assumption}
+  \theoremstyle{remark}\newtheorem{remark}{Remark}
+\fi
+
+\ifbiomcls\else
+  % minimal stand-ins for biom.cls commands
+  \newenvironment{keywords}{\par\noindent\textit{Keywords:} }{\par}
+  \newcommand{\backmatter}{}
+  \newcommand{\email}[1]{\;(\texttt{#1})}
+  \let\articletitle\title
+  \renewcommand{\title}[2][]{\articletitle{#2}}
+  % biom.cls expects abstract and keywords BEFORE \maketitle; mimic that here
+  \newbox\absbox \newbox\keywdbox
+  \renewenvironment{abstract}{\global\setbox\absbox\vbox\bgroup\hsize\textwidth
+    \centerline{\bfseries Abstract}\medskip\noindent\ignorespaces}{\egroup}
+  \renewenvironment{keywords}{\global\setbox\keywdbox\vbox\bgroup\hsize\textwidth
+    \noindent\textit{Keywords:} \ignorespaces}{\egroup}
+  \let\articlemaketitle\maketitle
+  \renewcommand{\maketitle}{\articlemaketitle\unvbox\absbox\medskip\unvbox\keywdbox\bigskip}
+  % biom.cls (referee) moves tables and figures to the end via endfloat; do the same here
+  \usepackage[nolists]{endfloat}
+\fi
+
+% ---- This file is self-contained: it deliberately does NOT input _preamble.tex,
+% whose arxiv.sty (geometry options), algorithm2e and hyperref clash with the
+% Biometrics layout and the algorithm/algpseudocode environments used below.
+% All macros the manuscript needs are defined here.
+\IfFileExists{dsfont.sty}{\usepackage{dsfont}}{\providecommand{\mathds}[1]{\mathbb{##1}}}
+\ifbiomcls\else\IfFileExists{bm.sty}{\usepackage{bm}}{}\fi  % biom.cls defines its own \bm
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\d}{\mathsf{d}}  % policies; overrides the dot-under accent
+\newcommand{\independent}{\mathrel{\perp\!\!\!\perp}}
+\newcommand{\Pn}{\mathbb{P}_n}
+\newcommand{\ind}{\mathds{1}}
+\usepackage{xcolor}
+\usepackage{graphicx}
+% ---- red editorial notes: set \showtodosfalse to render a clean copy ----
+\newif\ifshowtodos
+\showtodosfalse
+\newcommand{\todo}[1]{\ifshowtodos\textcolor{red}{[#1]}\fi}
+
+\ifbiomcls
+  \makeatletter
+  % drop the "This paper has been submitted..." footer on the title page
+  \let\biom@ps@titlepage\ps@titlepage
+  \def\ps@titlepage{\biom@ps@titlepage\def\@oddfoot{}\def\@evenfoot{}}
+  % tighten the vertical space biom.cls puts around theorem-like environments
+  \global\setlength\theorempreskipamount{4pt plus 2pt minus 1pt}
+  \global\setlength\theorempostskipamount{2pt plus 1pt}
+  \makeatother
+\fi
+\setlength{\jot}{2pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\abovedisplayshortskip}{0pt plus 1pt}%
+  \setlength{\belowdisplayshortskip}{2pt plus 1pt}}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+% single-space the pseudo-code regardless of the document's line spacing
+\usepackage{etoolbox}
+\AtBeginEnvironment{algorithm}{\singlespacing}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+% ---- placeholders for figures and tables (mock-up only) ----
+
+\title[Conditional effects of LMTPs]{Efficient estimation of the conditional
+  effects of longitudinal modified treatment policies}
+
+\newcommand{\authorfont}{\ifbiomcls\bfseries\large\fi}% biom.cls bolds only the first author line; match it
+\author{Christian Testa$^{1,*}$\email{ctesta@hsph.harvard.edu},
+  Giacomo De Nicola$^{2}$, Tinashe Tapera$^{2}$, \\
+  \authorfont Rajarshi Mukherjee$^{1}$, Christopher D.\ Golden$^{2}$, and
+  Nima S.\ Hejazi$^{1}$ \\
+  {\small $^{1}$Department of Biostatistics, Harvard T.H.\ Chan School of
+  Public Health,} \\ {\small Boston, Massachusetts, U.S.A.} \\
+  {\small $^{2}$Department of Nutrition, Harvard T.H.\ Chan School of Public
+  Health,} \\ {\small Boston, Massachusetts, U.S.A.}}
 
 \begin{document}
+\label{firstpage}
+\begin{abstract}
+Longitudinal modified treatment policies (LMTPs) are an increasingly common
+approach for defining and estimating the causal effects of hypothetical
+changes to exposures received over time in the presence of measured
+time-varying confounders. Little work, however, has addressed effect
+heterogeneity in this setting: whether a longitudinal policy would have
+different effects across baseline-defined subgroups, or how its effect varies
+with continuous baseline effect modifiers. We introduce conditional LMTP
+(CLMTP) parameters, establish their identification, and develop two
+complementary estimation strategies. For a finite set of subgroups, we propose
+one-step and targeted minimum loss-based estimators that solve the efficient
+influence function estimating equations for all subgroups jointly, attain the
+semiparametric efficiency bound, and support simultaneous inference across
+subgroups. For general baseline effect modifiers, we develop a doubly robust
+meta-learner (a DR-Learner inspired approach) for the conditional effect function and show that
+it is oracle-equivalent to the regression that would be obtained were the
+nuisance functions known, with a second-order bias structure that confers
+multiple robustness. Projecting the conditional effect onto a working marginal
+structural model yields interpretable low-dimensional summaries with
+root-$n$ inference. We report on simulation
+studies to assess the performance of our proposed methods and
+apply the methods to estimate how hypothetical deforestation policies would
+have affected annual malaria incidence at 2,773 health facilities in
+Madagascar in 2022--2024, with effect heterogeneity by ecological zone,
+baseline forest cover, and location.
+\end{abstract}
+
+\begin{keywords}
+Causal inference; Effect modification; Longitudinal modified treatment
+policies; Semiparametric efficiency; Simultaneous inference; Targeted
+learning.
+\end{keywords}
+
 \maketitle
 
 
-\begin{abstract}
-Longitudinal modified treatment policies (LMTPs) are an increasingly common
-approach for the estimation and inference of causal effects of hypothetical
-changes to exposure levels received over time in the presence of measured
-time-varying confounders. However, little work has been done on the problem of
-characterizing effect heterogeneity in LMTP effects across discrete subgroups or
-with continuous effect modifiers. We present a novel targeted learning approach
-for the efficient estimation of subgroup specific LMTP effects that provides
-multiply robust, asymptotically efficient substitution estimators. We
-additionally outline a procedure for simultaneous inference across multiple
-subgroup-specific LMTP effects. For handling the effects of continuous baseline
-effect modifiers, we develop a meta-learning approach for estimating conditional
-LMTP effects, and we present techniques for carrying out efficient estimation of
-collections of conditional LMTP parameters across distinct LMTPs via a working
-marginal structural model thereby allowing for interpretable summaries of effect
-heterogeneity across a range of interventions in the longitudinal setting. We
-illustrate our method by applying it to a question of how different
-deforestation policies would have differentially affected malaria incidence
-rates in Madagascar during the 2010-2023 timeframe at 2,773 clinics with effect
-heterogeneity expected by ecological zone.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}\label{sec:intro}
 
-Keywords: Causal inference, Longitudinal Modified Treatment Policies, Treatment Effect
-Heterogeneity, Efficient Inference, Subgroup Effects
-\end{abstract}
+Longitudinal studies in medicine, epidemiology, and the environmental sciences
+often seek to evaluate interventions on exposures that evolve over time. In
+such settings, treatment decisions may depend on a unit's previous treatment
+and covariate history, and time-varying covariates may themselves be affected
+by earlier treatment. These features rule out standard regression adjustment
+and motivate causal estimands defined through longitudinal interventions
+\citep{robins1986new}.
 
+Longitudinal modified treatment policies (LMTPs) provide one useful class of
+such interventions \citep{diazNonparametricCausalEffects2023}. Rather than
+setting treatment to one fixed value, an LMTP modifies the treatment that a
+unit would otherwise have received according to a user-specified policy map.
+This makes LMTPs attractive in settings where deterministic static
+interventions are implausible or scientifically less relevant: in studies of
+environmental exposures, one may be interested in reducing an exposure only
+among units above a threshold; in health studies, in modifying a dose relative
+to the value actually received. LMTPs encode realistic longitudinal
+interventions while retaining identification under standard sequential causal
+assumptions, and their support condition is weaker than the positivity
+requirement of static interventions.
+
+Most methodological work on LMTPs has focused on marginal parameters: the
+population mean outcome under a single policy, or the contrast between two
+policies. Scientific questions about policy effects are often inherently
+conditional. Investigators may ask whether an intervention has larger effects
+in certain ecological zones, clinical subgroups, or baseline risk strata, or
+may wish to estimate a conditional effect curve describing how the effect of a
+longitudinal policy varies with baseline covariates. However, restricting attention to
+marginal LMTP effects obscures such heterogeneity. For point-treatment
+settings, a rich literature on heterogeneous treatment effects now exists,
+including meta-learners built on doubly robust pseudo-outcomes
+\citep{kennedyOptimalDoublyRobust2023a} and projections onto working marginal
+structural models \citep{neugebauer2007nonparametric,rosenblum2010msm}. To our
+knowledge, no framework has been proposed for effect heterogeneity in the
+longitudinal causal inference setting with time-varying exposures and
+confounders, and none for LMTPs in particular.
+
+This paper studies estimation and inference for conditional effects of LMTPs
+(CLMTPs). Let $V$ denote baseline covariates with respect to which effect
+heterogeneity is of interest. For an LMTP $\d$ we define the conditional LMTP
+mean $\theta_{\d}(v) = \E\{Y(\d) \mid V=v\}$ and, for two policies, the
+conditional contrast $\tau(v) = \theta_{\d_1}(v) - \theta_{\d_0}(v)$. When
+$V$ is discrete, the target is a vector of subgroup-specific policy effects;
+when $V$ is continuous, it is a conditional effect function. The contributions we make
+are as follows. First, we establish identification of CLMTP parameters via the
+longitudinal $g$-formula and derive an uncentered influence function
+pseudo-outcome whose conditional mean given $V$ is the target
+(Section~\ref{sec:setup}). Second, for finite baseline subgroups, we develop
+one-step and targeted minimum loss-based estimators (TMLEs) that solve the
+efficient influence function equations for all subgroups jointly, along with a procedure for simultaneous inference (Section~\ref{sec:estimation}).
+Third, for general $V$, we develop a CLMTP DR-Learner that regresses estimated
+pseudo-outcomes on $V$, and we show how projecting onto a working marginal
+structural model yields interpretable summaries that are estimable at
+root-$n$ rates and which admit efficient influence functions, thereby facilitating
+inference.
+Section~\ref{sec:theory} gives the large-sample properties: semiparametric
+efficiency of the subgroup estimators, oracle equivalence and multiple
+robustness of the DR-Learner, and asymptotic linearity of the projection.
+Section~\ref{sec:simulations} reports on simulation studies,
+Section~\ref{sec:application} applies the methods to deforestation and malaria
+incidence in Madagascar, and Section~\ref{sec:discussion} offers conclusions and future directions. Proofs
+are presented in the Web Appendices.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Introduction}\label{intro}
+\section{Setup, target parameters, and identification}\label{sec:setup}
 
-Longitudinal studies in medicine, epidemiology, and the environmental sciences 
-often seek to evaluate interventions on exposures or treatments that evolve over time. 
-In such settings, treatment decisions may depend on a subject's previous treatment and
-covariate history, and time-varying covariates may themselves be affected by earlier
-treatment.  These features rule out standard regression adjustment and motivate 
-the use of causal estimands defined through longitudinal interventions. 
-
-Longitudinal modified treatment policies (LMTPs) provide one useful
-class of such interventions. Rather than setting treatment to one fixed value, 
-an LMTP modifies the treatment that a subject would otherwise have received according
-to a user-specified policy map. This makes LMTPs attractive in settings where
-deterministic static interventions are implausible or scientifically less relevant. For example,
-in studies of environmental exposures, one may be interested in shifting an exposure 
-downward for only units above a threshold; and in health studies, modifying a
-dose or treatment intensity relative to the value actually received. LMTPs therefore
-provide a flexible way to encode realistic longitudinal interventions while retaining
-identification under standard sequential causal assumptions. 
-
-Most methodological work on LMTPs has focused on marginal causal parameters,
-such as the population mean outcome under a single policy or the 
-contrast between two policies. However, scientific questions about policy effects are often
-inherently conditional. Investigators may ask whether an intervention has 
-larger effects in certain ecological zones, clinical subgroups, baseline risk strata,
-or other baseline-defined populations. More generally, one may wish
-to estimate a conditional effect curve describing how the causal effect of a longitudinal 
-policy varies with baseline covariates.  Restricting attention to only marginal 
-LMTP effects can obscure such heterogeneity. 
-
-This paper studies estimation and inference for conditional effects of LMTPs. 
-Let $V$ denote baseline covariates with respect to which 
-effect heterogeneity is of interest. For an LMTP $\mathbbm d$, we define the conditional 
-LMTP mean 
-\[ 
-\theta_{\mathbbm d}(v) =   \mathbb{E}\{Y(\mathbbm d) \mid V=v\},
-\]
-and, for two policies \(\mathbbm d_1\) and \(\mathbbm d_0\), the conditional LMTP
-contrast
-\[
-  \tau(v)
-  =
-  \theta_{\mathbbm d_1}(v) - \theta_{\mathbbm d_0}(v).
-\]
-When $V$ is discrete, this target corresponds to a vector of subgroup-specific
-policy effects. When $V$ is continuous or high-dimensional, it corresponds to a
-conditional effect function. 
-
-We will first present a formal identification
-argument for conditional LMTP means and contrasts using the observed-data
-likelihood factorization, the post-policy law, and the longitudinal
-\(g\)-formula. This yields inverse-probability and iterated-regression
-representations of the conditional LMTP effect. Second, for finite baseline
-subgroups, we develop a targeted learning estimator for the vector of subgroup
-LMTP means or contrasts. This estimator solves the efficient influence-function
-estimating equations for all subgroups jointly and supports Wald-type and
-simultaneous inference. Third, for general conditioning covariates \(V\), we
-develop a DR-Learner for conditional LMTP effects. The DR-Learner estimates
-uncentered influence-function pseudo-outcomes for marginal LMTP parameters and
-then regresses these pseudo-outcomes on \(V\). We establish conditions under
-which this estimator is asymptotically equivalent to the benchmark second-stage
-regression that would be obtained if the nuisance functions were known.
-
-The remainder of the paper is organized as follows. Section~\ref{sec:setup}
-defines the observed data structure, LMTPs, conditional target parameters,
-identification assumptions, identification results and derives the
-pseudo-outcome representation used by the DR-Learner.
-Section~\ref{sec:estimation} presents the finite-subgroup targeted minimum
-loss-based estimator and the conditional LMTP DR-Learner.
-Section~\ref{sec:theory} gives the large-sample properties of the proposed
-estimators. Section~\ref{sec:simulations} presents simulation studies, and
-Section~\ref{sec:application} applies the methods to estimate heterogeneous
-effects of deforestation on malaria incidence in Madagascar.
-Section~\ref{sec:discussion} offers discussion of potential applications for
-conditional LMTP estimation and future directions for conditional effect
-estimation in longitudinal causal inference.
-
-\section{Setup and Target Parameters}
-\label{sec:setup}
-\subsection{Observed data and likelihood factorization}
+\subsection{Observed data and longitudinal modified treatment policies}
 \label{subsec:observed-data}
 
-Let
+Let $O = (L_0, A_0, L_1, A_1, \ldots, L_T, A_T, Y)$ denote the observed
+data for a randomly sampled unit, where $L_0$ denotes baseline covariates,
+$A_t$ the treatment or exposure at time $t=0,\ldots,T$, and $L_{t+1}$ the
+covariates measured after $A_t$, with $L_{T+1} \equiv Y$. Throughout, $T$
+denotes the final exposure time point and $\tau$ is reserved for the
+conditional contrast defined below. Write
+$\overline L_t = (L_0,\ldots,L_t)$, $\overline A_t = (A_0,\ldots,A_t)$, and
+let $H_t = (\overline L_t,\overline A_{t-1})$ be the history available
+immediately before treatment at time $t$, with $H_0=L_0$. We assume
+$O_1,\ldots,O_n$ are independent and identically distributed according to an
+unknown law $P$ with density
 \[
-  O = (L_0, A_0, L_1, A_1, \ldots, L_\tau, A_\tau, Y)
-\]
-denote the observed data for a randomly sampled unit. Here \(L_0\) denotes
-baseline covariates, \(A_t\) denotes the treatment or exposure at time
-\(t=0,\ldots,\tau\), and \(L_{t+1}\) denotes covariates measured after treatment
-\(A_t\), with \(L_{\tau+1} \equiv Y\). Let
-\[
-  \overline L_t = (L_0,\ldots,L_t),
-  \qquad
-  \overline A_t = (A_0,\ldots,A_t),
-\]
-and define the treatment history available immediately before treatment time
-\(t\) by
-\[
-  H_t = (\overline L_t,\overline A_{t-1}),
-\]
-with the convention that \(H_0=L_0\). We assume throughout that
-\(O_1,\ldots,O_n\) are independent and identically distributed according to an
-unknown law \(P\).
-
-Assume that \(P\) is dominated by a product measure and has density
-\[
-  p(o)
-  =
-  q_0(l_0)
-  \prod_{t=0}^{\tau}
-  g_t(a_t \mid h_t)
+  p(o) = q_0(l_0) \prod_{t=0}^{T} g_t(a_t \mid h_t)\,
   q_{t+1}(l_{t+1} \mid h_t,a_t),
 \]
-where
-\[
-  g_t(a_t\mid h_t)
-  =
-  p(A_t=a_t\mid H_t=h_t)
-\]
-denotes the conditional density or probability mass function of the treatment at
-time \(t\), and
-\[
-  q_{t+1}(l_{t+1}\mid h_t,a_t)
-  =
-  p(L_{t+1}=l_{t+1}\mid H_t=h_t,A_t=a_t)
-\]
-denotes the conditional law of the next covariate, or of the final outcome when
-\(t=\tau\). We write
-\[
-  q = (q_0,q_1,\ldots,q_{\tau+1}),
-  \qquad
-  g = (g_0,\ldots,g_\tau),
-\]
-so that \(p=qg\). This factorization separates the conditional treatment process
-\(g\) from the covariate and outcome transition laws \(q\). The causal parameters
-considered below are identified by replacing the observed treatment process
-\(g\) with a post-policy treatment process while leaving \(q\) unchanged.
+where $g_t(a_t\mid h_t) = p(A_t=a_t\mid H_t=h_t)$ is the conditional density
+or mass function of treatment at time $t$ and $q_{t+1}(l_{t+1}\mid h_t,a_t) =
+p(L_{t+1}=l_{t+1}\mid H_t=h_t,A_t=a_t)$ is the conditional law of the next
+covariate (or of the outcome when $t=T$). We write $q = (q_0,\ldots,
+q_{T+1})$ and $g = (g_0,\ldots,g_T)$ so that $p = qg$, in the style of \citet{rotnitzky2017multiply}.
 
-\subsection{Longitudinal modified treatment policies}
-\label{subsec:lmtps}
-
-A longitudinal modified treatment policy is a sequence
-\[
-  \mathbbm d = (d_0,\ldots,d_\tau)
-\]
-of known maps. At time \(t\), the map \(d_t\) takes an observed treatment value
-and history \((a_t,h_t)\) and returns the treatment value that would be assigned
-under the policy,
-\[
-  a_t^{\mathbbm d} = d_t(a_t,h_t).
-\]
-The corresponding random variable is
-\[
-  A_t^{\mathbbm d} = d_t(A_t,H_t).
-\]
-For example, with a continuous exposure, \(d_t\) might shift exposure downward by
-a fixed amount among units above a threshold. With a discrete exposure, \(d_t\)
-might map some observed treatment levels to modified levels while leaving other
-levels unchanged.
-
-In the longitudinal setting, the policy is evaluated recursively. Earlier
-modified treatments affect later histories, and later modified treatments are
-therefore functions of histories that include previously modified treatment
-values. Let
-\[
-  H_t^{\mathbbm d}
-  =
-  (\overline L_t, A_0^{\mathbbm d},\ldots,A_{t-1}^{\mathbbm d})
-\]
-denote the history through time \(t\) under the policy. Then the policy-modified
-treatment process is generated recursively by
-\[
-  A_0^{\mathbbm d}
-  =
-  d_0(A_0,L_0),
-\]
-and, for \(t=1,\ldots,\tau\),
-\[
-  A_t^{\mathbbm d}
-  =
-  d_t\{A_t(\overline A_{t-1}^{\mathbbm d}),H_t^{\mathbbm d}\},
-\]
-where \(A_t(\overline A_{t-1}^{\mathbbm d})\) denotes the treatment value that
-would have been observed at time \(t\) had treatment through time \(t-1\) been
-modified according to \(\mathbbm d\).
-
-Let
-\[
-  g_t^{\mathbbm d}(a_t\mid h_t)
-\]
-denote the conditional law of \(A_t^{\mathbbm d}\) given \(H_t=h_t\). For
-discrete treatments, \(g_t^{\mathbbm d}\) is the pushforward of the observed
-treatment law \(g_t\) under the map \(d_t\). For continuous treatments, we assume
-that \(d_t(\cdot,h_t)\) is piecewise smooth and invertible on a finite partition
-of the treatment space, so that \(g_t^{\mathbbm d}\) is well-defined by the
-change-of-variables formula.
-
-The post-policy distribution \(P^{\mathbbm d}\) is the law with density
-\[
-  p^{\mathbbm d}(o)
-  =
-  q_0(l_0)
-  \prod_{t=0}^{\tau}
-  g_t^{\mathbbm d}(a_t\mid h_t)
-  q_{t+1}(l_{t+1}\mid h_t,a_t).
-\]
-Thus the intervention changes the conditional treatment law at each time point
-but leaves the conditional covariate and outcome transition laws unchanged. This
-is the usual longitudinal \(g\)-formula representation specialized to modified
-treatment policies.
-
-\subsection{Conditional LMTP means and contrasts}
-\label{subsec:targets}
-
-Let \(V\subseteq L_0\) denote baseline covariates with respect to which effect
-heterogeneity is of interest. The covariates \(V\) may be a discrete subgroup
-indicator, a vector of baseline features, or a lower-dimensional summary of
-baseline risk. Because \(V\) is measured before treatment, its distribution is not
-changed by the intervention.
-
-For a single LMTP \(\mathbbm d\), define the marginal LMTP mean
-\[
-  \psi_{\mathbbm d}
-  =
-  \mathbb{E}_{P^{\mathbbm d}}(Y)
-  =
-  \mathbb{E}\{Y(\mathbbm d)\}.
-\]
-The corresponding conditional LMTP mean is
-\[
-  \theta_{\mathbbm d}(v)
-  =
-  \mathbb{E}_{P^{\mathbbm d}}(Y\mid V=v)
-  =
-  \mathbb{E}\{Y(\mathbbm d)\mid V=v\}.
-\]
-For two policies \(\mathbbm d_1\) and \(\mathbbm d_0\), define the conditional LMTP contrast
-\[
-  \tau(v)
-  =
-  \theta_{\mathbbm d_1}(v)
-  -
-  \theta_{\mathbbm d_0}(v) = 
-  \E\{Y^{\mathbbm d_1} - Y^{\mathbbm d_0} \mid V = v\}.
-\]
-
-When \(V\) is discrete with support \(\mathcal V\), the target is the finite
-collection
-\[
-  \{\theta_{\mathbbm d}(v):v\in\mathcal V\}
-\]
-or, for a contrast of two policies,
-\[
-  \{\tau(v):v\in\mathcal V\}.
-\]
-In this case, the target is a finite-dimensional parameter, and standard
-semiparametric efficiency theory can be used to construct asymptotically linear
-estimators and Wald-type confidence intervals.
-
-When \(V\) is continuous, the target \(v\mapsto \theta_{\mathbbm d}(v)\) or
-\(v\mapsto \tau(v)\) is an infinite-dimensional conditional mean function. In
-this case, the conditional effect itself is not generally a pathwise
-differentiable parameter at a point \(v\) without additional smoothing or
-projection. We therefore distinguish between finite-dimensional subgroup
-inference and flexible estimation of conditional effect functions.
-
-\subsection{Identification assumptions}
-\label{subsec:identification-assumptions}
-
-Identification of the conditional LMTP mean relies on a longitudinal causal
-model, a support condition for the modified treatment policy, and regularity
-conditions ensuring that the post-policy treatment density is well-defined.
-
-We first introduce a nonparametric structural equation model to state the
-sequential randomization condition precisely. Suppose the observed data are
-generated by structural equations
-\[
-  L_0 = f_{L_0}(U_{L_0}),
-\]
-and, for \(t=0,\ldots,\tau\),
-\[
-  A_t = f_{A_t}(H_t,U_{A_t}),
-  \qquad
-  L_{t+1} = f_{L_{t+1}}(H_t,A_t,U_{L_{t+1}}),
-\]
-where \(L_{\tau+1}=Y\). For \(t=0,\ldots,\tau\), define
-\[
-  \underline U_{L,t+1}
-  =
-  (U_{L_{t+1}},\ldots,U_{L_{\tau+1}}),
-  \qquad
-  \underline U_{A,t+1}
-  =
-  (U_{A_{t+1}},\ldots,U_{A_\tau}).
-\]
-The exogenous variables encode sources of variation not included in the observed
-history.
-
-\begin{assumption}[Consistency]
-\label{assump:consistency}
-The observed data are generated by the structural equations above. For any
-treatment history \(\overline a_\tau\), the counterfactual outcome
-\(Y(\overline a_\tau)\) is obtained by replacing the treatment equations with
-\(A_t=a_t\), \(t=0,\ldots,\tau\), while leaving the covariate and outcome
-equations unchanged. In particular, for the observed treatment history,
-\[
-  Y = Y(\overline A_\tau).
-\]
-% Likewise, each observed post-treatment covariate \(L_{t+1}\) agrees with its
-% counterfactual value under the observed treatment history through time \(t\).
-\end{assumption}
-
-\begin{assumption}[Strong sequential randomization]
-\label{assump:seq-randomization}
-For each \(t=0,\ldots,\tau\),
-\[
-  U_{A_t}
-  \perp\!\!\!\perp
-  \left(
-    \underline U_{L,t+1},
-    \underline U_{A,t+1}
-  \right)
-  \mid H_t.
-\]
-Equivalently, conditional on the observed history \(H_t\), the unobserved
-determinants of treatment at time \(t\) are independent of the unobserved
-determinants of future covariates, future treatments, and the final outcome.
-\end{assumption}
-
-\begin{remark}
-Assumption~\ref{assump:seq-randomization} is the NPSEM version of no unmeasured
-time-varying confounding. It implies the more familiar sequential
-exchangeability statement that, conditional on \(H_t\), the treatment actually
-received at time \(t\) is independent of future counterfactual variables under
-the treatment regimes considered in the analysis.
-\end{remark}
-
-\begin{assumption}[LMTP support condition]
-\label{assump:lmtp-support}
-For each \(t=0,\ldots,\tau\), if
-\[
-  (a_t,h_t) \in \operatorname{supp}(A_t,H_t),
-\]
-then
-\[
-  \{d_t(a_t,h_t),h_t\}
-  \in
-  \operatorname{supp}(A_t,H_t).
-\]
-Equivalently, for \(P\)-almost every history \(h_t\), the modified treatment
-value \(d_t(a_t,h_t)\) lies in the conditional support of \(A_t\mid H_t=h_t\)
-whenever \(a_t\) lies in that support.
-\end{assumption}
-
-\begin{remark}
-Assumption~\ref{assump:lmtp-support} is the LMTP analogue of positivity. It is
-weaker and more local than the usual static-treatment positivity requirement.
-It does not require every treatment level to be possible at every history.
-Instead, it requires only that the treatment value assigned by the modified
-policy be observable, in principle, among units with the same history.
-\end{remark}
-
-\begin{assumption}[Regularity of the policy map]
-\label{assump:policy-regularity}
-For each \(t=0,\ldots,\tau\), the map \(d_t(\cdot,h_t)\) is known. If \(A_t\) is
-continuous, then \(d_t(\cdot,h_t)\) is piecewise smooth and invertible on a
-finite partition of the treatment space for \(P\)-almost every \(h_t\). On each
-piece, the inverse map \(d_t^{-1}(\cdot,h_t)\) exists and has derivative bounded
-away from zero and infinity on the relevant support. If \(A_t\) is discrete, the
-pushforward law induced by \(d_t\) is well-defined.
-\end{assumption}
-
-Under Assumption~\ref{assump:policy-regularity}, the post-policy treatment
-density is defined as the law of \(A_t^{\mathbbm d}=d_t(A_t,H_t)\) conditional on
-\(H_t\). For continuous treatments, this density is obtained by the
-change-of-variables formula. In the one-to-one case,
-\[
-  g_t^{\mathbbm d}(a_t\mid h_t)
-  =
-  g_t\{d_t^{-1}(a_t,h_t)\mid h_t\}
-  \left|
-    \frac{\partial}{\partial a_t}
-    d_t^{-1}(a_t,h_t)
-  \right|.
-\]
-For piecewise invertible maps, the density is the sum of the corresponding
-piecewise inverse contributions. For discrete treatments,
-\[
-  g_t^{\mathbbm d}(a_t\mid h_t)
-  =
-  \sum_{a'_t:\,d_t(a'_t,h_t)=a_t}
-  g_t(a'_t\mid h_t).
-\]
-
-\begin{assumption}[Baseline conditioning event]
-\label{assump:baseline-v}
-For discrete \(V\), assume
-\[
-  p_v = \mathbb{P}(V=v)>0
-\]
-for every subgroup value \(v\) under consideration. For continuous \(V\),
-\(\theta_{\mathbbm d}(v)\) is interpreted as a version of
-\(\mathbb{E}_{P^{\mathbbm d}}(Y\mid V=v)\), defined for \(v\) in the support of
-\(V\).
-\end{assumption}
-
-Assumptions~\ref{assump:consistency} and~\ref{assump:seq-randomization} give the
-causal interpretation of the post-policy law. Assumption~\ref{assump:lmtp-support}
-ensures that the policy does not assign treatment values outside the observed
-conditional support. Assumption~\ref{assump:policy-regularity} ensures that the
-post-policy treatment law \(g_t^{\mathbbm d}\) and density ratios used for
-estimation are well-defined. Assumption~\ref{assump:baseline-v} ensures that the
-conditional target is defined for the subgroup or covariate values of interest.
-
-\subsection{Iterated conditional mean representation}
-\label{subsec:iterated-mean-representation}
-
-We extend the identification result described in \cite{diazNonparametricCausalEffects2023} 
-to the conditional effects of LMTPs now. We carry out a backwards sequential 
-iterated expectations argument, and hence start with the last of a series of 
-regressions. Define the final outcome regression
-\[
-  m_{\tau}^{\mathbbm d}(a_\tau,h_\tau)
-  =
-  \mathbb{E}_{P}
-  \left[
-    Y
-    \mid
-    A_\tau=a_\tau,H_\tau=h_\tau
-  \right].
-\]
-For \(t=\tau-1,\ldots,0\), define the sequential regressions recursively by
-\[
-  m_t^{\mathbbm d}(a_t,h_t)
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_{t+1}^{\mathbbm d}
-    \{A_{t+1}^{\mathbbm d},H_{t+1}\}
-    \,\middle|\,
-    A_t=a_t,H_t=h_t
-  \right].
-\]
-Here
-\[
-  A_{t+1}^{\mathbbm d}
-  =
-  d_{t+1}(A_{t+1},H_{t+1})
-\]
-is the treatment value assigned by the modified treatment policy at time
-\(t+1\), evaluated using the observed history \(H_{t+1}\). This recursion is the
-iterated conditional mean version of the longitudinal \(g\)-formula.
-
-With this notation, the marginal LMTP mean is identified as
-\[
-  \psi_{\mathbbm d}
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-  \right],
-\]
-and the conditional LMTP mean is identified as
-\[
-  \theta_{\mathbbm d}(v)
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    \mid V=v
-  \right].
-\]
-
-\begin{theorem}[Iterated conditional mean identification]
-\label{thm:iterated-mean-identification}
-Under the assumptions~\ref{assump:consistency}--\ref{assump:baseline-v},
-\begin{equation} \label{eqn:icm1}
-  \theta_{\mathbbm d}(v)
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    \mid V=v
-  \right].
+A longitudinal modified treatment policy is a sequence $\d = (d_0,\ldots,
+d_T)$ of known functions. At time $t$, $d_t$ takes the observed treatment and
+history $(a_t,h_t)$ and returns the treatment that would be assigned under the
+policy, $a_t^{\d} = d_t(a_t,h_t)$, with random-variable analogue $A_t^{\d} =
+d_t(A_t,H_t)$. For example, with a nonnegative continuous exposure such as annual
+forest loss, the running example of this paper is the proportional reduction
+\begin{equation}\label{eqn:policy}
+  d_t(a_t,h_t) := \ind(a_t>0)\,0.95\,a_t + \ind(a_t\leq 0)\,a_t,
 \end{equation}
-For two policies \(\mathbbm d_1\) and \(\mathbbm d_0\),
+which lowers every positive exposure by 5\% and leaves an exposure of zero
+unchanged, so that no study unit is assigned a negative or an impossible
+value. In the longitudinal setting the counterfactual history under the
+policy is defined recursively. Letting $H_t^{\d} =
+(\overline L_t, A_0^{\d},\ldots,A_{t-1}^{\d})$, we have $A_0^{\d} =
+d_0(A_0,L_0)$ and, for $t\geq 1$, $A_t^{\d} = d_t\{A_t(\overline
+A_{t-1}^{\d}),H_t^{\d}\}$, where $A_t(\overline A_{t-1}^{\d})$ is the
+treatment that would have been observed at time $t$ had treatment through
+$t-1$ followed $\d$. Let $g_t^{\d}(a_t\mid h_t)$ denote the conditional law of
+$A_t^{\d}$ given $H_t = h_t$, i.e., the pushforward of $g_t$ under $d_t$ for
+discrete treatments, and the change of variables formula for densities
+applied for continuous treatments. The post-policy distribution $P^{\d}$
+therefore has density
 \[
-  \tau(v)
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d_1}(A_0^{\mathbbm d_1},L_0)
-    -
-    m_0^{\mathbbm d_0}(A_0^{\mathbbm d_0},L_0)
-    \mid V=v
-  \right].
+  p^{\d}(o) = q_0(l_0) \prod_{t=0}^{T} g_t^{\d}(a_t\mid h_t)\,
+    q_{t+1}(l_{t+1}\mid h_t,a_t).
 \]
-\end{theorem}
+The intervention replaces the treatment process $g$ with $g^{\d}$ while
+leaving $q$ unchanged. This is the longitudinal $g$-formula specialized for
+modified treatment policies. We will also use and define the density ratios
+$r_t^{\d}(a_t, h_t) = g_t^{\d}(a_t\mid h_t)/g_t(a_t\mid h_t)$, which play
+the role of inverse probability weights.
 
-\begin{proof}
-The result follows by repeated application of the law of iterated expectations. At the final
-time point,
-\[
- m_\tau^{\mathbbm d}(a_\tau,h_\tau)
-  =
-  \mathbb{E}_{P}(Y\mid A_\tau=a_\tau,H_\tau=h_\tau)
-\]
-is the conditional mean of the outcome given the final treatment and history.
-At time \(\tau-1\), the regression
-\[
-  m_{\tau-1}^{\mathbbm d}(a_{\tau-1},h_{\tau-1})
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_{\tau}^{\mathbbm d}(A_\tau^{\mathbbm d},H_\tau)
-    \mid A_{\tau-1}=a_{\tau-1},H_{\tau-1}=h_{\tau-1}
-  \right]
-\]
-integrates the final outcome regression over the conditional law of the next
-covariate and treatment, with the next treatment evaluated under the modified
-policy. Repeating this argument backward through
-\(t=\tau-2,\ldots,0\) gives the \(g\)-formula mean under
-\(P^{\mathbbm d}\). Conditioning on \(V=v\) gives \ref{eqn:icm1}. The contrast
-result follows by applying the same argument to each policy and taking the
-difference.
-\end{proof}
+\subsection{Conditional LMTP means and contrasts}\label{subsec:targets}
 
-\subsection{Uncentered influence-function pseudo-outcomes}
-\label{subsec:uncentered-eif-pseudooutcomes}
+Let $V\subseteq L_0$ denote baseline covariates with respect to which effect
+heterogeneity is of interest, such as a discrete subgroup indicator, a vector
+of baseline features, or a summary measure of baseline features. Because
+$V$ is measured before treatment, its distribution is not changed by the
+intervention. For a single LMTP $\d$, the marginal LMTP mean is $\psi_{\d} =
+\E_{P^{\d}}(Y) = \E\{Y(\d)\}$, and the conditional LMTP mean is
+\[
+  \theta_{\d}(v) = \E_{P^{\d}}(Y\mid V=v) = \E\{Y(\d)\mid V=v\}.
+\]
+For two policies $\d_1$ and $\d_0$, the conditional LMTP contrast is $\tau(v)
+= \theta_{\d_1}(v) - \theta_{\d_0}(v) = \E\{Y(\d_1) - Y(\d_0)\mid V=v\}$.
+When $V$ is discrete with support $\mathcal V$, the target is the finite
+collection $\{\theta_{\d}(v): v\in\mathcal V\}$ or $\{\tau(v): v\in\mathcal
+V\}$, a finite-dimensional parameter to which standard semiparametric
+efficiency theory applies. When $V$ is continuous, $v\mapsto\theta_{\d}(v)$ is
+an infinite-dimensional conditional mean function that is not, in general,
+pathwise differentiable at a point without additional smoothing or projection.
+We therefore distinguish between finite-dimensional subgroup inference and
+flexible estimation of conditional effect functions.
 
-The preceding representations identify the conditional LMTP mean. For
-estimation, it is useful to construct a pseudo-outcome whose conditional
-expectation is the target function \(v\mapsto \theta_{\mathbbm d}(v)\). This
-pseudo-outcome is obtained from the efficient influence function for the marginal
-LMTP mean by adding back the marginal mean.
+\subsection{Identification}\label{subsec:identification}
 
-Let
-\[
-  \eta^{\mathbbm d}
-  =
-  \left(
-    m_0^{\mathbbm d},\ldots,m_\tau^{\mathbbm d},
-    r_0^{\mathbbm d},\ldots,r_\tau^{\mathbbm d}
-  \right)
-\]
-denote the nuisance functions for policy \(\mathbbm d\). Define
-\[
-  \omega_s^{\mathbbm d}(O)
-  =
-  \prod_{k=0}^{s}
-  r_k^{\mathbbm d}(A_k,H_k),
-  \qquad
-  s=0,\ldots,\tau.
-\]
-For \(s=0,\ldots,\tau-1\), define the sequential residual
-\[
-  \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-  =
-  m_{s+1}^{\mathbbm d}
-  \{A_{s+1}^{\mathbbm d},H_{s+1}\}
-  -
-  m_s^{\mathbbm d}(A_s,H_s),
-\]
-and define the terminal residual
-\[
-  \Delta_\tau^{\mathbbm d}(O;\eta^{\mathbbm d})
-  =
-  Y - m_\tau^{\mathbbm d}(A_\tau,H_\tau).
-\]
-Thus each residual compares the next-stage pseudo-outcome to its conditional
-mean given the current treatment and history.
+As in \citet{diazNonparametricCausalEffects2023}, we state the causal model
+as a nonparametric structural equation model:
+$L_0 = f_{L_0}(U_{L_0})$ and, for $t=0,\ldots,T$, $A_t = f_{A_t}(H_t,
+U_{A_t})$ and $L_{t+1} = f_{L_{t+1}}(H_t,A_t,U_{L_{t+1}})$, with $L_{T+1}
+= Y$. Let $\underline U_{L,t+1} = (U_{L_{t+1}},\ldots,U_{L_{T+1}})$ and
+$\underline U_{A,t+1} = (U_{A_{t+1}},\ldots,U_{A_T})$. Counterfactual outcomes under a specific treatment history,
+$Y(\overline a_T)$, are obtained by substituting $A_t = a_t$ into the
+treatment equations.
 
-The uncentered influence-function pseudo-outcome is
-\[
-  \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-  =
-  m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-  +
-  \sum_{s=0}^{\tau}
-  \omega_s^{\mathbbm d}(O)
-  \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d}).
-\]
-Equivalently,
-\begin{align*}
-  \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-  =
-  m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
- +
-  \sum_{s=0}^{\tau-1}
-  \left\{
-    \prod_{k=0}^{s}
-    r_k^{\mathbbm d}(A_k,H_k)
-  \right\}
-  \Big[
-    m_{s+1}^{\mathbbm d}
-    \{ & A_{s+1}^{\mathbbm d},H_{s+1}\}
-    -
-    m_s^{\mathbbm d}(A_s,H_s)
-  \Big] \\ 
-  & +
-  \left\{
-    \prod_{k=0}^{\tau}
-    r_k^{\mathbbm d}(A_k,H_k)
-  \right\}
-  \left[
-    Y - m_\tau^{\mathbbm d}(A_\tau,H_\tau)
-  \right].
-\end{align*}
-The product in this expression is the product of density ratios up to time \(s\);
-the terms in square brackets are sequential regression residuals. Thus the EIF
-is a sum of weighted residuals.
+\begin{assumption}[Consistency]\label{assump:consistency}
+The observed data are generated by the structural equations above, so that
+$Y = Y(\overline A_T)$.
+\end{assumption}
 
-At the true nuisance functions, the centered efficient influence function for
-the marginal LMTP mean \(\psi_{\mathbbm d}\) is
+\begin{assumption}[Strong sequential randomization]\label{assump:seq-randomization}
+For each $t=0,\ldots,T$,
 \[
-  D_{\mathbbm d}(O)
-  =
-  \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-  -
-  \psi_{\mathbbm d}.
+  U_{A_t} \independent (\underline U_{L,t+1}, \underline U_{A,t+1}) \mid H_t.
 \]
-Equivalently,
-\[
-  \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-  =
-  \psi_{\mathbbm d}
-  +
-  D_{\mathbbm d}(O).
-\]
-Therefore
-\[
-  \mathbb{E}_{P}
-  \{
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-  \}
-  =
-  \psi_{\mathbbm d}.
-\]
+\end{assumption}
 
-The key property for conditional effect estimation is that, since
-\(V\subseteq L_0\), the conditional mean of the uncentered pseudo-outcome is the
-conditional LMTP mean.
+\begin{assumption}[LMTP support]\label{assump:lmtp-support}
+For each $t$, if $(a_t,h_t)\in\operatorname{supp}(A_t,H_t)$ then
+$\{d_t(a_t,h_t),h_t\}\in\operatorname{supp}(A_t,H_t)$.
+\end{assumption}
 
-\begin{theorem}[Pseudo-outcome representation of the conditional LMTP mean]
-\label{thm:pseudooutcome-identification}
+\begin{assumption}[Regularity of the policy map]\label{assump:policy-regularity}
+Each $d_t(\cdot,h_t)$ is known. If $A_t$ is continuous, $d_t(\cdot,h_t)$ is
+piecewise smooth and invertible on a finite partition of the treatment space
+for $P$-almost every $h_t$, with inverse derivative bounded away from zero and
+infinity on the relevant support; if $A_t$ is discrete, the pushforward law
+induced by $d_t$ is well defined.
+\end{assumption}
+
+\begin{assumption}[Baseline conditioning event]\label{assump:baseline-v}
+For discrete $V$, $p_v = P(V=v)>0$ for every subgroup $v$ under
+consideration; for continuous $V$, $\theta_{\d}(v)$ is a version of
+$\E_{P^{\d}}(Y\mid V=v)$ defined for $v$ in the support of $V$.
+\end{assumption}
+
+Assumption~\ref{assump:seq-randomization} is the structural-equation version
+of no unmeasured time-varying confounding and implies sequential
+exchangeability for the regimes considered. Assumption~\ref{assump:lmtp-support}
+is the LMTP analogue of positivity and is weaker than the typical positivity
+requirements for static treatment regimes. Instead, this assumption requires
+only that the modified treatment value be observable among units with the
+same history. Assumption~\ref{assump:policy-regularity} ensures that
+$g_t^{\d}$ and the ratios $r_t^{\d}$ are well defined. We give the
+change-of-variables and pushforward formulas in Web Appendix~A.
+
+Identification proceeds through the iterated conditional mean form of the
+$g$-formula, extending Theorem 1 of \citet{diazNonparametricCausalEffects2023}.
+Define the final outcome regression $m_{T}^{\d}(a_T,h_T) = \E(Y\mid
+A_T=a_T,H_T=h_T)$ and, recursively for $t=T-1,\ldots,0$,
+\begin{equation}\label{eqn:seqreg}
+  m_t^{\d}(a_t,h_t) = \E\{m_{t+1}^{\d}(A_{t+1}^{\d},H_{t+1}) \mid
+  A_t=a_t,H_t=h_t\},
+\end{equation}
+where $A_{t+1}^{\d} = d_{t+1}(A_{t+1},H_{t+1})$ is evaluated at the observed
+history. The superscript $\d$ on terms like $m_t^{\d}$ is intended to remind
+the reader throughout that the nuisance functions (and their estimated
+counterparts) depend on the counterfactual policy being studied. We collect
+the nuisance functions into $\eta^{\d} = (m_0^{\d},\ldots,
+m_T^{\d}, r_0^{\d},\ldots,r_T^{\d})$, define the cumulative product density
+ratios $\omega_s^{\d}(O) = \prod_{k=0}^{s} r_k^{\d}(A_k,H_k)$, and define
+sequential residuals $\Delta_s^{\d}(O;\eta^{\d}) =
+m_{s+1}^{\d}(A_{s+1}^{\d},H_{s+1}) - m_s^{\d}(A_s,H_s)$ for $s<T$ and
+$\Delta_T^{\d}(O;\eta^{\d}) = Y - m_T^{\d}(A_T,H_T)$. The
+uncentered influence function pseudo-outcome is
+\begin{equation}\label{eqn:pseudo}
+  \varphi_{\d}(O;\eta^{\d}) = m_0^{\d}(A_0^{\d},L_0) + \sum_{s=0}^{T}
+  \omega_s^{\d}(O)\,\Delta_s^{\d}(O;\eta^{\d}),
+\end{equation}
+i.e., the plug-in estimator $m_0^{\d}$ plus a sum of weighted sequential
+regression residuals. At the true nuisance
+functions, $\varphi_{\d}(O;\eta^{\d}) - \psi_{\d}$ is the efficient influence
+function of the marginal LMTP mean $\psi_{\d}$ in the nonparametric model
+\citep{diazNonparametricCausalEffects2023}, so $\E\{\varphi_{\d}(O;\eta^{\d})\}
+= \psi_{\d}$. Equation~\eqref{eqn:pseudo} is an instance of the Riesz
+perspective on targeted learning \citep{testaRieszPerspective2026}, where
+each $\omega_s^{\d}$ is the Riesz representer of the linear functional that
+maps the $s$-stage specific $m_s^{\d}$ to the parameter.
+
+\begin{proposition}[Identification of CLMTP parameters]\label{prop:identification}
 Under Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v},
 \[
-  \mathbb{E}_{P}
-  \left[
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V=v
-  \right]
-  =
-  \theta_{\mathbbm d}(v).
+  \theta_{\d}(v) = \E\{m_0^{\d}(A_0^{\d},L_0) \mid V=v\}
+  = \E\{\varphi_{\d}(O;\eta^{\d}) \mid V=v\}.
 \]
-Therefore, for two policies \(\mathbbm d_1\) and \(\mathbbm d_0\), if
-\[
-  \varphi_{\tau}(O;\eta)
-  =
-  \varphi_{\mathbbm d_1}(O;\eta^{\mathbbm d_1})
-  -
-  \varphi_{\mathbbm d_0}(O;\eta^{\mathbbm d_0}),
-\]
-then
-\[
-  \mathbb{E}_{P}
-  \left[
-    \varphi_{\tau}(O;\eta)
-    \mid V=v
-  \right]
-  =
-  \tau(v).
-\]
-\end{theorem}
+Consequently, with $\varphi_\tau(O;\eta) = \varphi_{\d_1}(O;\eta^{\d_1}) -
+\varphi_{\d_0}(O;\eta^{\d_0})$, $\tau(v) = \E\{\varphi_\tau(O;\eta)\mid V=v\}$.
+\end{proposition}
 
-\begin{proof}
-By Theorem~\ref{thm:iterated-mean-identification},
-\[
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    \mid V=v
-  \right]
-  =
-  \theta_{\mathbbm d}(v).
-\]
-It remains to show that the weighted residual terms have conditional mean zero
-given \(V\).
+The first equality is the conditional $g$-formula; the second holds because
+$V\subseteq L_0\subseteq H_s$, so that every weighted residual in
+\eqref{eqn:pseudo} has conditional mean zero given $V$ (Web Appendix~A).
+The second representation is the key to estimation: it casts the CLMTP
+parameter as the regression of a pseudo-outcome on $V$. We do not regard
+$\varphi_{\d}$ as a target of inference in its own right, but as the device
+that turns conditional LMTP estimation into a regression problem, exactly as
+in the DR-Learner of \citet{kennedyOptimalDoublyRobust2023a} for point
+treatments.
 
-Fix \(s\in\{0,\ldots,\tau-1\}\). Since
-\(\omega_s^{\mathbbm d}(O)\) is measurable with respect to
-\((A_s,H_s)\), and since \(V\subseteq L_0\subseteq H_s\), iterated expectation
-gives
-\[
-  \mathbb{E}_{P}
-  \left[
-    \omega_s^{\mathbbm d}(O)
-    \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V
-  \right]
-  =
-  \mathbb{E}_{P}
-  \left[
-    \omega_s^{\mathbbm d}(O)
-    \mathbb{E}_{P}
-    \left\{
-      \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-      \mid A_s,H_s
-    \right\}
-    \mid V
-  \right].
-\]
-By the definition of \(m_s^{\mathbbm d}\),
-\[
-  \mathbb{E}_{P}
-  \left[
-    m_{s+1}^{\mathbbm d}
-    \{A_{s+1}^{\mathbbm d},H_{s+1}\}
-    \mid A_s,H_s
-  \right]
-  =
-  m_s^{\mathbbm d}(A_s,H_s),
-\]
-so
-\[
-  \mathbb{E}_{P}
-  \left\{
-    \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid A_s,H_s
-  \right\}
-  =
-  0.
-\]
-Therefore
-\[
-  \mathbb{E}_{P}
-  \left[
-    \omega_s^{\mathbbm d}(O)
-    \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V
-  \right]
-  =
-  0.
-\]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Estimation}\label{sec:estimation}
 
-For the terminal term,
-\[
-  \mathbb{E}_{P}
-  \left[
-    Y - m_\tau^{\mathbbm d}(A_\tau,H_\tau)
-    \mid A_\tau,H_\tau
-  \right]
-  =
-  0
-\]
-by the definition of \(m_\tau^{\mathbbm d}\). The same iterated-expectation
-argument gives
-\[
-  \mathbb{E}_{P}
-  \left[
-    \omega_\tau^{\mathbbm d}(O)
-    \Delta_\tau^{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V
-  \right]
-  =
-  0.
-\]
-Thus all weighted residual terms in
-\(\varphi_{\mathbbm d}(O;\eta^{\mathbbm d})\) have conditional mean zero given
-\(V\). Hence
-\[
-  \mathbb{E}_{P}
-  \left[
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V=v
-  \right]
-  =
-  \mathbb{E}_{P}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    \mid V=v
-  \right]
-  =
-  \theta_{\mathbbm d}(v).
-\]
-The contrast result follows by linearity of conditional expectation.
-\end{proof}
+We consider two complementary strategies. When $V$ is discrete with finite
+support $\mathcal V = (v_1,\ldots,v_K)$, we construct one-step and targeted
+estimators of the vector $\{\theta_{\d}(v): v\in\mathcal V\}$ that solve the
+efficient influence function equations for all subgroups jointly
+(Algorithm~\ref{alg:discrete}) and a procedure for simultaneous inference
+(Algorithm~\ref{alg:simultaneous}). When $V$ is continuous or
+high-dimensional, we construct a DR-Learner by regressing estimated
+pseudo-outcomes on $V$ (Algorithm~\ref{alg:drlearner}).
 
-\begin{remark}[Role of the pseudo-outcome]
-\label{rem:pseudooutcome-role}
-The pseudo-outcome
-\(\varphi_{\mathbbm d}(O;\eta^{\mathbbm d})\) is not a new causal parameter. It
-is a representation of the same identified LMTP mean. Its role is statistical:
-it converts estimation of the conditional LMTP mean into a regression problem.
-For a general conditioning variable \(V\), the DR-Learner estimates
-\[
-  v
-  \mapsto
-  \mathbb{E}
-  \left[
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V=v
-  \right]
-\]
-by replacing the unknown nuisance functions with estimates and then regressing
-the resulting estimated pseudo-outcomes on \(V\).
-\end{remark}
-
-\section{Estimation}
-\label{sec:estimation}
-
-We now describe estimators for the conditional LMTP parameters introduced in
-Section~\ref{sec:setup}. We consider two complementary estimation strategies.
-First, when \(V\) is discrete with finite support \(\mathcal V\), we construct a
-targeted minimum loss-based estimator of the finite-dimensional vector
-\[
-  \{\theta_{\mathbbm d}(v):v\in\mathcal V\}.
-\]
-This estimator targets the efficient influence-function estimating equations
-for all subgroups jointly. Second, when \(V\) is continuous, high-dimensional, or
-when the goal is to estimate a smooth conditional effect function, we construct
-a DR-Learner by regressing estimated uncentered influence-function
-pseudo-outcomes on \(V\).
-
-Throughout this section, let
-\[
-  \eta^{\mathbbm d}
-  =
-  \left(
-    m_0^{\mathbbm d},\ldots,m_\tau^{\mathbbm d},
-    r_0^{\mathbbm d},\ldots,r_\tau^{\mathbbm d}
-  \right)
-\]
-denote the nuisance functions for policy \(\mathbbm d\). For two policies
-\(\mathbbm d_1\) and \(\mathbbm d_0\), all steps below may be applied separately
-to each policy and then contrasted.
-
-\subsection{Cross-fitting and nuisance estimation}
-\label{subsec:crossfitting-nuisance}
+\subsection{Cross-fitted nuisance estimation and pseudo-outcomes}
+\label{subsec:crossfitting}
 
 Flexible estimation of the nuisance functions is essential in longitudinal
-settings, where the treatment mechanism and sequential outcome regressions may
-depend on high-dimensional histories. We use cross-fitting to separate nuisance
-estimation from evaluation of the estimating equations. This allows the nuisance
-functions to be estimated with flexible regression or machine-learning methods
-without requiring empirical process restrictions such as Donsker conditions.
+settings, where the treatment mechanism and sequential regressions may depend
+on high-dimensional histories. We use cross-fitting to separate nuisance
+estimation from evaluation of the estimating equations, which allows
+machine-learning estimators without Donsker-type restrictions. Let
+$\mathcal I_1,\ldots,\mathcal I_J$ partition $\{1,\ldots,n\}$ into $J$ folds,
+let $\mathcal I_{-j}$ be the complement of fold $j$, and let $j(i)$ denote the
+fold containing unit $i$.
 
-Let
-\[
-  \mathcal I_1,\ldots,\mathcal I_J
-\]
-be a partition of \(\{1,\ldots,n\}\) into \(J\) folds. For each fold \(j\), let
-\(\mathcal I_{-j}\) denote its complement. Nuisance functions are fit using only
-the training sample \(\mathcal I_{-j}\), and predictions are evaluated only on
-the validation sample \(\mathcal I_j\). For observation \(i\), let \(j(i)\)
-denote the fold containing \(i\).
-
-For each policy \(\mathbbm d\), each fold \(j\), and each time point
-\(t=0,\ldots,\tau\), estimate the density ratio
-\[
-  r_t^{\mathbbm d}(a_t,h_t)
-  =
-  \frac{
-    g_t^{\mathbbm d}(a_t\mid h_t)
-  }{
-    g_t(a_t\mid h_t)
-  }
-\]
-using the training sample \(\mathcal I_{-j}\). Denote the resulting
-cross-fitted prediction for observation \(i\) by
-\[
-  \widehat r_{t,i}^{\mathbbm d}
-  =
-  \widehat r_{t,j(i)}^{\mathbbm d}(A_{t,i},H_{t,i}).
-\]
-The estimated cumulative density ratio through time \(s\) is
-\[
-  \widehat\omega_{s,i}^{\mathbbm d}
-  =
-  \prod_{t=0}^{s}
-  \widehat r_{t,i}^{\mathbbm d}.
-\]
-
-The sequential outcome regressions are also estimated recursively using
-cross-fitting. Starting at the final time point, estimate
-\[
-  m_\tau^{\mathbbm d}(a_\tau,h_\tau)
-  =
-  \mathbb{E}(Y\mid A_\tau=a_\tau,H_\tau=h_\tau)
-\]
-on \(\mathcal I_{-j}\), and evaluate it on \(\mathcal I_j\) at both the observed
-and policy-modified treatment values as required. For
-\(t=\tau-1,\ldots,0\), estimate
-\[
-  m_t^{\mathbbm d}(a_t,h_t)
-  =
-  \mathbb{E}
-  \left[
-    m_{t+1}^{\mathbbm d}
-    \{A_{t+1}^{\mathbbm d},H_{t+1}\}
-    \mid A_t=a_t,H_t=h_t
-  \right].
-\]
-In practice, the regression outcome at time \(t\) is the previously estimated
-next-stage pseudo-outcome
-\[
-  \widehat m_{t+1,j}^{\mathbbm d}
-  \{A_{t+1}^{\mathbbm d},H_{t+1}\},
-\]
-constructed using the training sample. The resulting cross-fitted predictions
-for observation \(i\) are denoted by
-\[
-  \widehat m_{t,i}^{\mathbbm d}(A_{t,i},H_{t,i})
-  \qquad\text{and}\qquad
-  \widehat m_{t,i}^{\mathbbm d}(A_{t,i}^{\mathbbm d},H_{t,i}).
-\]
-
-Given these nuisance estimates, define the cross-fitted estimated residuals
-\[
-  \widehat\Delta_{s,i}^{\mathbbm d}
-  =
-  \widehat m_{s+1,i}^{\mathbbm d}
-  \{A_{s+1,i}^{\mathbbm d},H_{s+1,i}\}
-  -
-  \widehat m_{s,i}^{\mathbbm d}(A_{s,i},H_{s,i}),
-  \qquad s=0,\ldots,\tau-1,
-\]
-and
-\[
-  \widehat\Delta_{\tau,i}^{\mathbbm d}
-  =
-  Y_i
-  -
-  \widehat m_{\tau,i}^{\mathbbm d}(A_{\tau,i},H_{\tau,i}).
-\]
-The estimated uncentered influence-function pseudo-outcome is then
-\[
-  \widehat\varphi_{\mathbbm d,i}
-  =
-  \widehat m_{0,i}^{\mathbbm d}(A_{0,i}^{\mathbbm d},L_{0,i})
-  +
-  \sum_{s=0}^{\tau}
-  \widehat\omega_{s,i}^{\mathbbm d}
-  \widehat\Delta_{s,i}^{\mathbbm d}.
-\]
-For a contrast of two policies, define
-\[
-  \widehat\varphi_{\tau,i}
-  =
-  \widehat\varphi_{\mathbbm d_1,i}
-  -
-  \widehat\varphi_{\mathbbm d_0,i}.
-\]
-
-\begin{remark}
-The notation \(\widehat\varphi_{\tau,i}\) denotes the estimated pseudo-outcome
-for the conditional contrast \(\tau(v)\), not a time-indexed quantity. When
-there is risk of confusion, we write
-\(\widehat\varphi_{\mathbbm d_1-\mathbbm d_0,i}\).
-\end{remark}
-
-\subsection{Targeted estimation for finite baseline subgroups}
-\label{subsec:subgroup-tmle}
-
-Suppose \(V\) is discrete with finite support
-\[
-  \mathcal V = \{v_1,\ldots,v_K\},
-\]
-and let
-\[
-  p_v = \mathbb{P}(V=v).
-\]
-The conditional LMTP mean for subgroup \(v\) can be written as
-\[
-  \theta_{\mathbbm d}(v)
-  =
-  \frac{
-    \mathbb{E}
-    \left[
-      \mathds{1}(V=v)
-      m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    \right]
-  }{
-    p_v
-  }.
-\]
-The efficient influence function for \(\theta_{\mathbbm d}(v)\) is
-\[
-  D_{\mathbbm d,v}(O)
-  =
-  \frac{\mathds{1}(V=v)}{p_v}
-  \left\{
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-    -
-    \theta_{\mathbbm d}(v)
-  \right\}.
-\]
-Equivalently,
-\[
-  D_{\mathbbm d,v}(O)
-  =
-  \frac{\mathds{1}(V=v)}{p_v}
-  \left[
-    m_0^{\mathbbm d}(A_0^{\mathbbm d},L_0)
-    -
-    \theta_{\mathbbm d}(v)
-    +
-    \sum_{s=0}^{\tau}
-    \omega_s^{\mathbbm d}(O)
-    \Delta_s^{\mathbbm d}(O;\eta^{\mathbbm d})
-  \right].
-\]
-For a contrast
-\[
-  \tau(v)
-  =
-  \theta_{\mathbbm d_1}(v)-\theta_{\mathbbm d_0}(v),
-\]
-the efficient influence function is
-\[
-  D_{\tau,v}(O)
-  =
-  D_{\mathbbm d_1,v}(O)
-  -
-  D_{\mathbbm d_0,v}(O).
-\]
-
-The subgroup TMLE targets the sequential outcome regressions so that the
-empirical mean of the estimated efficient influence function is approximately
-zero for each \(v\in\mathcal V\). Let
-\[
-  \widehat p_v
-  =
-  \mathbb{P}_n\{\mathds{1}(V=v)\}.
-\]
-For \(s=0,\ldots,\tau\), define the subgroup-specific clever covariate
-\[
-  \widehat H_{s,v}^{\mathbbm d}(O_i)
-  =
-  \frac{\mathds{1}(V_i=v)}{\widehat p_v}
-  \widehat\omega_{s,i}^{\mathbbm d}.
-\]
-Collecting these across \(v\in\mathcal V\) gives the vector clever covariate
-\[
-  \widehat H_s^{\mathbbm d}(O_i)
-  =
-  \left(
-    \widehat H_{s,v_1}^{\mathbbm d}(O_i),
-    \ldots,
-    \widehat H_{s,v_K}^{\mathbbm d}(O_i)
-  \right)^\top.
-\]
-
-The targeting step proceeds backward in time. Let
-\[
-  \widehat Y_{\tau+1,i}^{\mathbbm d,*}=Y_i.
-\]
-For \(s=\tau,\tau-1,\ldots,0\), fit a fluctuation submodel for the current
-outcome regression using \(\widehat Y_{s+1,i}^{\mathbbm d,*}\) as the pseudo-outcome,
-\(\widehat m_{s,i}^{\mathbbm d}(A_{s,i},H_{s,i})\) as the initial prediction, and
-\(\widehat H_s^{\mathbbm d}(O_i)\) as the clever covariate. With an identity
-link, the fluctuation model is
-\[
-  \widehat m_{s,\epsilon}^{\mathbbm d}(A_{s,i},H_{s,i})
-  =
-  \widehat m_{s}^{\mathbbm d}(A_{s,i},H_{s,i})
-  +
-  \epsilon_s^\top
-  \widehat H_s^{\mathbbm d}(O_i),
-\]
-where \(\epsilon_s\in\mathbb{R}^K\). With a bounded outcome and logit link, the
-fluctuation model is
-\[
-  \operatorname{logit}
-  \widehat m_{s,\epsilon}^{\mathbbm d}(A_{s,i},H_{s,i})
-  =
-  \operatorname{logit}
-  \widehat m_{s}^{\mathbbm d}(A_{s,i},H_{s,i})
-  +
-  \epsilon_s^\top
-  \widehat H_s^{\mathbbm d}(O_i).
-\]
-Let \(\widehat\epsilon_s\) denote the fitted fluctuation coefficient and write
-\[
-  \widehat m_{s}^{\mathbbm d,*}
-  =
-  \widehat m_{s,\widehat\epsilon_s}^{\mathbbm d}.
-\]
-
-After updating the regression at time \(s\), define the next outcome for the
-backward recursion by evaluating the updated regression under the modified
-treatment value:
-\[
-  \widehat Y_{s,i}^{\mathbbm d,*}
-  =
-  \widehat m_{s}^{\mathbbm d,*}
-  (A_{s,i}^{\mathbbm d},H_{s,i}).
-\]
-This updated pseudo-outcome is then used in the fluctuation at time \(s-1\).
-
-The subgroup TMLE of the policy-specific conditional mean is the plug-in
-estimator
-\[
-  \widehat\theta_{\mathbbm d,\mathrm{tmle}}(v)
-  =
-  \mathbb{P}_n
-  \left[
-    \frac{\mathds{1}(V=v)}{\widehat p_v}
-    \widehat m_0^{\mathbbm d,*}(A_0^{\mathbbm d},L_0)
-  \right].
-\]
-For two policies \(\mathbbm d_1\) and \(\mathbbm d_0\), the contrast estimator is
-\[
-  \widehat\tau_{\mathrm{tmle}}(v)
-  =
-  \widehat\theta_{\mathbbm d_1,\mathrm{tmle}}(v)
-  -
-  \widehat\theta_{\mathbbm d_0,\mathrm{tmle}}(v).
-\]
-
-The estimated efficient influence function for the policy-specific subgroup
-mean is
-\[
-  \widehat D_{\mathbbm d,v}(O_i)
-  =
-  \frac{\mathds{1}(V_i=v)}{\widehat p_v}
-  \left[
-    \widehat m_0^{\mathbbm d,*}(A_{0,i}^{\mathbbm d},L_{0,i})
-    -
-    \widehat\theta_{\mathbbm d,\mathrm{tmle}}(v)
-    +
-    \sum_{s=0}^{\tau}
-    \widehat\omega_{s,i}^{\mathbbm d}
-    \widehat\Delta_{s,i}^{\mathbbm d,*}
-  \right],
-\]
-where
-\[
-  \widehat\Delta_{s,i}^{\mathbbm d,*}
-  =
-  \widehat m_{s+1}^{\mathbbm d,*}
-  (A_{s+1,i}^{\mathbbm d},H_{s+1,i})
-  -
-  \widehat m_{s}^{\mathbbm d,*}(A_{s,i},H_{s,i}),
-  \qquad s=0,\ldots,\tau-1,
-\]
-and
-\[
-  \widehat\Delta_{\tau,i}^{\mathbbm d,*}
-  =
-  Y_i
-  -
-  \widehat m_{\tau}^{\mathbbm d,*}(A_{\tau,i},H_{\tau,i}).
-\]
-For a contrast, define
-\[
-  \widehat D_{\tau,v}(O_i)
-  =
-  \widehat D_{\mathbbm d_1,v}(O_i)
-  -
-  \widehat D_{\mathbbm d_0,v}(O_i).
-\]
-
-For a single subgroup \(v\), the estimated standard error of
-\(\widehat\tau_{\mathrm{tmle}}(v)\) is
-\[
-  \widehat{\mathrm{se}}\{\widehat\tau_{\mathrm{tmle}}(v)\}
-  =
-  \left[
-    \frac{1}{n}
-    \mathbb{P}_n
-    \left\{
-      \widehat D_{\tau,v}(O)^2
-    \right\}
-  \right]^{1/2}.
-\]
-For simultaneous inference over \(v\in\mathcal V\), define the empirical
-covariance matrix
-\[
-  \widehat\Sigma_{\tau}
-  =
-  \mathbb{P}_n
-  \left[
-    \widehat D_{\tau}(O)
-    \widehat D_{\tau}(O)^\top
-  \right],
-\]
-where
-\[
-  \widehat D_{\tau}(O)
-  =
-  \left(
-    \widehat D_{\tau,v_1}(O),
-    \ldots,
-    \widehat D_{\tau,v_K}(O)
-  \right)^\top.
-\]
-Then
-\[
-  \sqrt n
-  \left\{
-    \widehat\tau_{\mathrm{tmle}}-\tau
-  \right\}
-\]
-is approximated by a mean-zero multivariate normal distribution with covariance
-matrix \(\widehat\Sigma_\tau\). Simultaneous confidence intervals may be formed
-using the quantiles of
-\[
-  \max_{v\in\mathcal V}
-  \left|
-    Z_v / \widehat\sigma_v
-  \right|,
+For each policy $\d$, fold $j$, and time $t$, estimate the density ratio
+$r_t^{\d}$ on $\mathcal I_{-j}$, for example by the classification trick of
+\citet{diazNonparametricCausalEffects2023}, and denote the cross-fitted
+prediction for unit $i$ by $\widehat r_{t,i}^{\d} = \widehat
+r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, with cumulative product
+$\widehat\omega_{s,i}^{\d} = \prod_{t=0}^{s}\widehat r_{t,i}^{\d}$. Estimate
+the sequential regressions \eqref{eqn:seqreg} backward in time on
+$\mathcal I_{-j}$, regressing the previously estimated next-stage
+pseudo-outcome $\widehat m_{t+1,j}^{\d}(A_{t+1}^{\d},H_{t+1})$ on
+$(A_t,H_t)$, and evaluate on $\mathcal I_j$ at both the observed and the
+policy-modified treatment values, $\widehat m_{t,i}^{\d}(A_{t,i},H_{t,i})$ and
+$\widehat m_{t,i}^{\d}(A_{t,i}^{\d},H_{t,i})$. The cross-fitted residuals are
+$\widehat\Delta_{s,i}^{\d} = \widehat m_{s+1,i}^{\d}(A_{s+1,i}^{\d},
+H_{s+1,i}) - \widehat m_{s,i}^{\d}(A_{s,i},H_{s,i})$ for each time point
+$s<T$ and
+$\widehat\Delta_{T,i}^{\d} = Y_i - \widehat
+m_{T,i}^{\d}(A_{T,i},H_{T,i})$, and the estimated pseudo-outcome is
+\begin{equation}\label{eqn:pseudohat}
+  \widehat\varphi_{\d,i} = \widehat m_{0,i}^{\d}(A_{0,i}^{\d},L_{0,i}) +
+  \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d},
   \qquad
-  Z\sim N(0,\widehat\Sigma_\tau),
-\]
-where \(\widehat\sigma_v^2\) is the \(v\)th diagonal element of
-\(\widehat\Sigma_\tau\).
+  \widehat\varphi_{\tau,i} = \widehat\varphi_{\d_1,i} -
+  \widehat\varphi_{\d_0,i}.
+\end{equation}
+The subscript $\tau$ in $\widehat\varphi_{\tau,i}$ indexes the contrast
+$\tau(v)$, not a time point; when confusion is possible one can write
+$\widehat\varphi_{\d_1-\d_0,i}$.
 
-\subsection{DR-Learner for conditional LMTP effects}
-\label{subsec:dr-learner}
+\subsection{One-step and targeted estimators for finite subgroups}
+\label{subsec:subgroup}
 
-When \(V\) is continuous or high-dimensional, the target
-\[
-  v\mapsto \theta_{\mathbbm d}(v)
-\]
-is a conditional mean function rather than a finite-dimensional parameter. The
-pseudo-outcome representation in
-Theorem~\ref{thm:pseudooutcome-identification} suggests a direct meta-learning
-approach: estimate the uncentered influence-function pseudo-outcome and regress
-it on \(V\).
+Suppose $V$ is discrete with support $\mathcal V = (v_1,\ldots,v_K)$ and let
+$p_v = P(V=v)$. By Proposition~\ref{prop:identification}, $\theta_{\d}(v) =
+\E\{\ind(V=v)\,m_0^{\d}(A_0^{\d},L_0)\}/p_v$, and the efficient influence
+function of $\theta_{\d}(v)$ is
+\begin{equation}\label{eqn:eif-subgroup}
+  D_{\d,v}(O) = \frac{\ind(V=v)}{p_v}\{\varphi_{\d}(O;\eta^{\d}) -
+  \theta_{\d}(v)\}
+  = \frac{\ind(V=v)}{p_v}\Big[m_0^{\d}(A_0^{\d},L_0) - \theta_{\d}(v) +
+  \sum_{s=0}^{T}\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\Big],
+\end{equation}
+with $D_{\tau,v} = D_{\d_1,v} - D_{\d_0,v}$ for the contrast (Web
+Appendix~B). Algorithm~\ref{alg:discrete} gives the one-step estimator, which
+averages the cross-fitted pseudo-outcomes within each subgroup, and the
+targeted estimator, which first updates the sequential regressions along a
+$K$-dimensional fluctuation submodel whose score at each time point is the
+vector of subgroup clever covariates $\widehat H_s^{\d}(O_i)$, so that the
+empirical mean of the estimated efficient influence function is zero for
+every $v\in\mathcal V$ simultaneously, and then evaluates the plug-in. The
+fluctuation is fit by regressing the current pseudo-outcome on
+$\widehat H_s^{\d}$ with the initial regression as offset, with loss
+$\ell$ equal to the squared error for the identity link or the logistic
+regression log-likelihood loss for the logit link when the outcome is
+bounded; \citet{gruber2010bounded} showed that the logistic loss is suitable
+for continuous bounded outcomes transformed to $[0,1]$.
 
-For a single policy \(\mathbbm d\), the DR-Learner proceeds as follows.
+\begin{algorithm}[H]
+\caption{Subgroup CLMTP estimators (one-step and targeted)}
+\label{alg:discrete}
+\begin{algorithmic}[1]
+\Require data $(O_i)_{i=1}^n$; policy $\d$; subgroup support
+  $\mathcal V=(v_1,\ldots,v_K)$; folds $\mathcal I_1,\ldots,\mathcal I_J$;
+    nuisance learners; link $g$ with loss $\ell$
+\For{cross-fold splits $j = 1,\ldots,J$} \Comment{cross-fitted nuisance estimation}
+  \State $\widehat r_{t,j}^{\d} \gets$ density-ratio estimate of
+    $r_t^{\d}$ fit on $\mathcal I_{-j}$, \quad $t=0,\ldots,T$
+  \State $\widehat m_{T,j}^{\d} \gets$ regression of $Y$ on $(A_T,H_T)$ fit
+    on $\mathcal I_{-j}$
+  \For{$t = T-1,\ldots,0$}
+    \State $\widehat m_{t,j}^{\d} \gets$ regression of
+      $\widehat m_{t+1,j}^{\d}(A_{t+1}^{\d},H_{t+1})$ on $(A_t,H_t)$ fit on
+      $\mathcal I_{-j}$
+  \EndFor
+\EndFor
+\For{study units $i = 1,\ldots,n$} \Comment{pseudo-outcomes, evaluated out of fold}
+  \State $\widehat\omega_{s,i}^{\d} \gets \prod_{t=0}^{s}
+    \widehat r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, \quad $s=0,\ldots,T$
+  \State $\widehat\Delta_{s,i}^{\d} \gets
+    \widehat m_{s+1,j(i)}^{\d}(A_{s+1,i}^{\d},H_{s+1,i}) -
+    \widehat m_{s,j(i)}^{\d}(A_{s,i},H_{s,i})$ for $s<T$;\quad
+    $\widehat\Delta_{T,i}^{\d} \gets Y_i - \widehat m_{T,j(i)}^{\d}(A_{T,i},H_{T,i})$
+  \State $\widehat\varphi_{\d,i} \gets
+    \widehat m_{0,j(i)}^{\d}(A_{0,i}^{\d},L_{0,i}) +
+    \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d}$
+\EndFor
+\State $\widehat p_v \gets \Pn\{\ind(V=v)\}$ for $v\in\mathcal V$
+\State $\widehat\theta_{\d,\mathrm{os}}(v) \gets
+  \Pn\{\ind(V=v)\,\widehat\varphi_{\d}\}/\widehat p_v$ for $v\in\mathcal V$
+  \Comment{one-step estimator}
+\State $\widehat Y_{T+1,i}^{\d,*} \gets Y_i$ \Comment{targeting step}
+\For{$s = T,T-1,\ldots,0$}
+  \State $\widehat H_s^{\d}(O_i) \gets \big(\ind(V_i=v)\,
+    \widehat\omega_{s,i}^{\d}/\widehat p_v\big)_{v\in\mathcal V}\in\R^K$
+  \State $\widehat\epsilon_s \gets \arg\min_{\epsilon\in\R^K}
+    \Pn\,\ell\big\{\widehat Y_{s+1}^{\d,*},\;
+    g^{-1}\big(g(\widehat m_{s,j(\cdot)}^{\d}(A_s,H_s)) +
+    \epsilon^\top\widehat H_s^{\d}\big)\big\}$
+  \State $\widehat m_{s}^{\d,*}(a,h) \gets g^{-1}\big(g(\widehat
+    m_{s,j(\cdot)}^{\d}(a,h)) + \widehat\epsilon_s^\top\widehat H_s^{\d}\big)$
+  \State $\widehat Y_{s,i}^{\d,*} \gets
+    \widehat m_{s}^{\d,*}(A_{s,i}^{\d},H_{s,i})$ for $i=1,\ldots,n$
+\EndFor
+\State $\widehat\theta_{\d,\mathrm{tmle}}(v) \gets
+  \Pn\{\ind(V=v)\,\widehat m_0^{\d,*}(A_0^{\d},L_0)\}/\widehat p_v$ for
+  $v\in\mathcal V$ \Comment{targeted estimator}
+\State $\widehat D_{\d,v}(O_i) \gets \dfrac{\ind(V_i=v)}{\widehat p_v}\Big[
+  \widehat m_0^{\d,*}(A_{0,i}^{\d},L_{0,i}) - \widehat\theta_{\d,\mathrm{tmle}}(v)
+  + \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d,*}\Big]$
+  \Statex \hspace{\algorithmicindent} with $\widehat\Delta_{s,i}^{\d,*}$ the
+  residuals of line 8 evaluated at $\widehat m^{\d,*}$ (for the
+  one-step estimator, use $\widehat m^{\d}$ and
+  $\widehat\theta_{\d,\mathrm{os}}$)
+\Ensure $\{\widehat\theta_{\d}(v)\}_{v\in\mathcal V}$ and
+  $\{\widehat D_{\d,v}(O_i)\}_{i,v}$; for two policies,
+  $\widehat\tau(v)\gets\widehat\theta_{\d_1}(v)-\widehat\theta_{\d_0}(v)$ and
+  $\widehat D_{\tau,v}\gets\widehat D_{\d_1,v}-\widehat D_{\d_0,v}$
+\end{algorithmic}
+\end{algorithm}
 
-\begin{enumerate}
-  \item Split the sample into folds
-  \(\mathcal I_1,\ldots,\mathcal I_J\).
+Here $g$ denotes the link function (identity or logit) and $j(\cdot)$ the
+fold of the unit at which the regression is evaluated.
 
-  \item On each training sample \(\mathcal I_{-j}\), estimate the nuisance
-  functions
-  \[
-    \eta^{\mathbbm d}
-    =
-    (m_0^{\mathbbm d},\ldots,m_\tau^{\mathbbm d},
-     r_0^{\mathbbm d},\ldots,r_\tau^{\mathbbm d}).
-  \]
+\subsection{Simultaneous inference across subgroups}
+\label{subsec:simultaneous}
 
-  \item For each observation \(i\in\mathcal I_j\), construct the cross-fitted
-  pseudo-outcome
-  \[
-    \widehat\varphi_{\mathbbm d,i}
-    =
-    \widehat m_{0,i}^{\mathbbm d}(A_{0,i}^{\mathbbm d},L_{0,i})
-    +
-    \sum_{s=0}^{\tau}
-    \widehat\omega_{s,i}^{\mathbbm d}
-    \widehat\Delta_{s,i}^{\mathbbm d}.
-  \]
+Algorithm~\ref{alg:simultaneous} constructs marginal and simultaneous
+confidence intervals from the estimated influence functions, and a Wald test
+of the null hypothesis that the contrast is homogeneous across subgroups. The
+simultaneous critical value is the quantile of the maximum of $K$ correlated
+standardized Gaussian variables, obtained by simulation from the estimated
+covariance; this approach to simultaneous inference over subgroup effects has
+been used in similar settings by \citet{wei2023efficient}. Below, $e_k$
+denotes the $k$-th standard basis vector of $\R^K$ and $F_{\chi^2_{K-1}}$ the
+distribution function of the $\chi^2_{K-1}$ law.
 
-  \item Regress \(\widehat\varphi_{\mathbbm d,i}\) on \(V_i\) using a chosen
-  second-stage regression method. The fitted regression function is
-  \[
-    \widehat\theta_{\mathbbm d,\mathrm{dr}}(v)
-    =
-    \widehat{\mathbb{E}}_n
-    \left[
-      \widehat\varphi_{\mathbbm d}
-      \mid V=v
-    \right].
-  \]
-\end{enumerate}
+\begin{algorithm}[H]
+\caption{Simultaneous inference for subgroup CLMTP contrasts}
+\label{alg:simultaneous}
+\begin{algorithmic}[1]
+\Require $\widehat\tau = (\widehat\tau(v_1),\ldots,\widehat\tau(v_K))^\top$
+  and $\widehat D_\tau(O_i) = \{\widehat D_{\tau,v_1}(O_i),\ldots,
+  \widehat D_{\tau,v_K}(O_i)\}^\top$ from Algorithm~\ref{alg:discrete};
+  level $\alpha$; number of draws $B$
+\State $\widehat\Sigma_\tau \gets \Pn\{\widehat D_\tau(O)\widehat
+  D_\tau(O)^\top\}$;\quad $\widehat\sigma_v^2 \gets
+  (\widehat\Sigma_\tau)_{vv}$
+\State $\mathrm{CI}_{\mathrm{marg}}(v) \gets \widehat\tau(v) \pm
+  z_{1-\alpha/2}\,\widehat\sigma_v/\sqrt n$ for $v\in\mathcal V$
+\For{$b = 1,\ldots,B$}
+  \State $Z^{(b)} \gets$ draw from $N(0,\widehat\Sigma_\tau)$;\quad
+  $M^{(b)} \gets \max_{v\in\mathcal V}|Z^{(b)}_v/\widehat\sigma_v|$
+\EndFor
+\State $c_{1-\alpha} \gets$ empirical $(1-\alpha)$ quantile of
+  $\{M^{(1)},\ldots,M^{(B)}\}$
+\State $\mathrm{CI}_{\mathrm{sim}}(v) \gets \widehat\tau(v) \pm
+  c_{1-\alpha}\,\widehat\sigma_v/\sqrt n$ for $v\in\mathcal V$
+\State $C \gets$ the $(K-1)\times K$ matrix with rows $e_k^\top - e_1^\top$,
+  $k=2,\ldots,K$
+\State $W \gets n\,(C\widehat\tau)^\top(C\widehat\Sigma_\tau
+  C^\top)^{-1}(C\widehat\tau)$;\quad
+  $p_{\mathrm{hom}} \gets 1 - F_{\chi^2_{K-1}}(W)$
+\Ensure $\{\mathrm{CI}_{\mathrm{marg}}(v),\mathrm{CI}_{\mathrm{sim}}(v)\}_
+  {v\in\mathcal V}$ and the homogeneity test $(W,p_{\mathrm{hom}})$ of
+  $H_0:\tau(v_1)=\cdots=\tau(v_K)$
+\end{algorithmic}
+\end{algorithm}
 
-For two policies \(\mathbbm d_1\) and \(\mathbbm d_0\), construct the contrast
-pseudo-outcome
-\[
-  \widehat\varphi_{\tau,i}
-  =
-  \widehat\varphi_{\mathbbm d_1,i}
-  -
-  \widehat\varphi_{\mathbbm d_0,i},
-\]
-and regress it on \(V_i\):
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  =
-  \widehat{\mathbb{E}}_n
-  \left[
-    \widehat\varphi_{\tau}
-    \mid V=v
-  \right].
-\]
-Equivalently,
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  =
-  \widehat\theta_{\mathbbm d_1,\mathrm{dr}}(v)
-  -
-  \widehat\theta_{\mathbbm d_0,\mathrm{dr}}(v),
-\]
-if the same second-stage regression method is applied separately to the two
-policy-specific pseudo-outcomes.
+\subsection{The CLMTP DR-Learner}\label{subsec:dr-learner}
 
-The second-stage regression may be chosen to reflect the scientific structure
-expected in the conditional effect. If \(V\) is low-dimensional and continuous,
-local linear regression, splines, generalized additive models, or local
-polynomial regression are natural choices. We note that 
-the second stage learners should satisfy the linear smoother definition
-given in \cite{kennedyOptimalDoublyRobust2023a}.
+When $V$ is continuous or high-dimensional, $v\mapsto\theta_{\d}(v)$ is a
+conditional mean function. Proposition~\ref{prop:identification} suggests the
+direct meta-learning approach of Algorithm~\ref{alg:drlearner}: construct the
+cross-fitted pseudo-outcomes and regress them on $V$ with a second-stage
+learner $\widehat{\E}_n[\,\cdot\mid V=v]$.
 
-The corresponding benchmark estimator is the regression that would be obtained
-if the nuisance functions were known:
-\[
-  \widetilde\theta_{\mathbbm d}(v)
-  =
-  \widehat{\mathbb{E}}_n
-  \left[
-    \varphi_{\mathbbm d}(O;\eta^{\mathbbm d})
-    \mid V=v
-  \right],
-\]
-and, for a contrast,
-\[
-  \widetilde\tau(v)
-  =
-  \widehat{\mathbb{E}}_n
-  \left[
-    \varphi_{\tau}(O;\eta)
-    \mid V=v
-  \right].
-\]
-The theoretical results in Section \ref{sec:theory} compare the feasible
-DR-Learner to this benchmark regression. In particular, oracle equivalence holds
-when the smoothed second-order bias induced by nuisance estimation is negligible
-relative to the oracle second-stage regression error.
+\begin{algorithm}[H]
+\caption{CLMTP DR-Learner}
+\label{alg:drlearner}
+\begin{algorithmic}[1]
+\Require data $(O_i)_{i=1}^n$; policies $\d_1,\d_0$; effect modifiers
+  $V\subseteq L_0$; folds $\mathcal I_1,\ldots,\mathcal I_J$; nuisance
+  learners; second-stage linear smoother $\widehat{\E}_n$
+\For{$\d\in\{\d_0,\d_1\}$}
+  \State $\{\widehat\varphi_{\d,i}\}_{i=1}^n \gets$ lines 1--9 of
+    Algorithm~\ref{alg:discrete} \Comment{cross-fitted pseudo-outcomes}
+\EndFor
+\State $\widehat\varphi_{\tau,i} \gets \widehat\varphi_{\d_1,i} -
+  \widehat\varphi_{\d_0,i}$ for $i=1,\ldots,n$
+\State $\widehat\tau_{\mathrm{dr}}(\cdot) \gets \widehat{\E}_n[\widehat
+  \varphi_{\tau}\mid V=\cdot\,]$ \Comment{second-stage regression on $V$}
+\State \textbf{optionally} $\widehat\beta_\tau \gets \widehat M^{-1}
+  \Pn\{h(V)\mathrm{b}(V)\widehat\varphi_\tau\}$ with $\widehat M \gets
+  \Pn\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\}$ \Comment{working-model projection,
+  Section~\ref{subsec:msm}}
+\Ensure $\widehat\tau_{\mathrm{dr}}(v)$ for $v$ in the support of $V$ and,
+  optionally, $\widehat\beta_\tau$
+\end{algorithmic}
+\end{algorithm}
 
-\begin{remark}
-For finite discrete \(V\), the DR-Learner with a saturated second-stage
-regression is simply the subgroup mean of the estimated pseudo-outcomes. Thus
-the finite-subgroup estimator can be viewed as the discrete special case of the
-pseudo-outcome regression strategy. The targeted estimator, however, has the
-additional advantage that it updates the nuisance regressions to solve the
-efficient influence-function equations for the subgroup parameters.
+When the same linear second-stage method is applied separately to the two
+policy-specific pseudo-outcomes, $\widehat\tau_{\mathrm{dr}}(v) =
+\widehat\theta_{\d_1,\mathrm{dr}}(v) - \widehat\theta_{\d_0,\mathrm{dr}}(v)$
+with $\widehat\theta_{\d,\mathrm{dr}}(v) = \widehat{\E}_n[\widehat\varphi_{\d}
+\mid V=v]$. The second-stage regression may reflect the scientific structure
+expected in the conditional effect: a parametric form if effect modification
+is believed to be parametric, or local polynomials, smoothing splines, kernel
+regression, or other flexible linear smoothers otherwise. Following
+\citet{kennedyOptimalDoublyRobust2023a}, the second-stage learner should be a
+linear smoother for the oracle results of Section~\ref{sec:theory} to apply.
+The benchmark against which the DR-Learner is compared is the oracle
+regression $\widetilde\theta_{\d}(v) = \widehat{\E}_n[\varphi_{\d}(O;\eta^{\d})
+\mid V=v]$ that would be obtained were the nuisance functions known.
+
+\begin{remark}[Reduction to the subgroup estimator]\label{rem:reduction}
+For discrete $V$ with finite support, the DR-Learner with a saturated second stage (one
+that assigns the weighted mean of the pseudo-outcome to each category) is
+exactly the one-step estimator of Algorithm~\ref{alg:discrete}. The targeted
+estimator additionally updates the nuisance regressions so that the estimated
+efficient influence function equations are solved exactly and the plug-in
+respects the parameter space.
 \end{remark}
 
 \subsection{Projections onto working marginal structural models}
-\label{subsec:msm-projection}
+\label{subsec:msm}
 
-The subgroup TMLE of Section~\ref{subsec:subgroup-tmle} and the DR-Learner of
-Section~\ref{subsec:dr-learner} reflect two ends of a spectrum: on 
-the one hand, fully saturated inference
-over a finite set of discrete subgroups \(\mathcal V\), and on the other fully nonparametric estimation of
-\(v\mapsto\theta_{\d}(v)\) at nonparametric rates. Applied analysis often
-calls for something in between, such as a low-dimensional, interpretable summary of
-how the policy effect varies with \(V\), with root-\(n\) inference. We note that both 
-of these procedures are obtained by regressing the efficient influence function pseudo-outcome on a basis in
-\(V\): a fixed basis yields a working marginal structural model (MSM)
-whose projection coefficients are pathwise differentiable, while a basis of
-growing dimension, undersmoothed so that approximation bias is
-negligible, can yield valid inference on \(\theta_{\d}\) itself. We explore
-the idea of projecting onto a working MSM here. 
+Algorithms~\ref{alg:discrete} and~\ref{alg:drlearner} represent two ends of
+a spectrum, where, on the one hand, an analyst may be interested in
+conducting a saturated regression over finitely many subgroups, or on the
+other, nonparametric estimation of $v\mapsto\theta_{\d}(v)$ at nonparametric
+rates. Pragmatic and applied data analysis may often benefit from something
+in between, such as a low-dimensional interpretable summary of how the effect
+varies with $V$ while preserving root-$n$ rate inference. A working marginal
+structural model approach with a fixed basis yields projection parameters
+that are pathwise differentiable.
 
-\subsection{Fixed-dimensional working models}
-\label{subsubsec:msm-fixed}
+Let $\mathrm{b}(v) = \{\mathrm{b}_1(v),\ldots,\mathrm{b}_k(v)\}^\top$ be a fixed, user-specified basis,
+for example $\mathrm{b}(v) = (1,v)^\top$ for a linear trend in a scalar modifier or a
+coarse spline basis, and let $h(v)\geq 0$ be a weight function with $h\equiv
+1$ by default. Define the working-model projection
+\begin{equation}\label{eqn:beta}
+  \beta_{\d} = \arg\min_{\beta\in\R^k} \E\big[h(V)\{\theta_{\d}(V) -
+  \mathrm{b}(V)^\top\beta\}^2\big] = M^{-1}\E\{h(V)\mathrm{b}(V)\theta_{\d}(V)\},
+  \qquad M = \E\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\},
+\end{equation}
+assuming $M$ is nonsingular. The parameter is defined without assuming the
+working model is correct: $v\mapsto \mathrm{b}(v)^\top\beta_{\d}$ is the weighted
+least-squares projection of $\theta_{\d}$ onto the span of $\mathrm{b}$ and retains this interpretation under arbitrary misspecification
+\citep{neugebauer2007nonparametric,rosenblum2010msm}. When the working model
+holds, $\mathrm{b}(v)^\top\beta_{\d} = \theta_{\d}(v)$. For a contrast, $\beta_\tau =
+\beta_{\d_1}-\beta_{\d_0}$ is obtained by using the contrast pseudo-outcome
+$\varphi_\tau$ throughout. By Proposition~\ref{prop:identification},
+$\beta_{\d} = M^{-1}\E\{h(V)\mathrm{b}(V)\varphi_{\d}(O;\eta^{\d})\}$, a smooth
+finite-dimensional functional, and the estimator is obtained using the
+weighted least-squares regression of the cross-fitted pseudo-outcomes on the
+basis:
+\begin{equation}\label{eqn:betahat}
+  \widehat\beta_{\d} = \widehat M^{-1}\Pn\{h(V)\mathrm{b}(V)\widehat\varphi_{\d}(O)\},
+  \qquad \widehat M = \Pn\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\}.
+\end{equation}
+When $V$ is discrete, $h\equiv 1$ and the saturated basis $\mathrm{b}(v) =
+\{\ind(v=v_1),\ldots,\ind(v=v_K)\}^\top$ recovers the one-step subgroup
+estimator of Algorithm~\ref{alg:discrete}.
 
-Let \(b(v)=\{b_1(v),\ldots,b_k(v)\}^\top\) be a fixed, user-specified vector of
-basis functions --- for example \(b(v)=(1,v)^\top\) for a linear trend in a
-scalar modifier, or a coarse spline basis --- and let \(h(v)\ge 0\) be a
-user-specified weight function, with \(h\equiv 1\) as the default. Define the
-working-model projection of the conditional LMTP mean,
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Theoretical results}\label{sec:theory}
+
+Let $P_0$ denote the true law, $\eta_0^{\d}$ the true nuisance functions, and
+$\varphi_\tau(O;\eta_0) = \varphi_{\d_1}(O;\eta_0^{\d_1}) -
+\varphi_{\d_0}(O;\eta_0^{\d_0})$. The second-order remainder that governs all
+of the results below is the conditional bias of the pseudo-outcome under
+estimated nuisances,
 \[
-  \beta_{\d}
-  =
-  \arg\min_{\beta\in\R^k}
-  \E
-  \left[
-    h(V)
-    \left\{
-      \theta_{\d}(V)
-      -
-      b(V)^\top\beta
-    \right\}^2
-  \right]
-  =
-  M^{-1}
-  \,
-  \E
-  \left\{
-    h(V)\,b(V)\,\theta_{\d}(V)
-  \right\},
-  \qquad
-  M
-  =
-  \E
-  \left\{
-    h(V)\,b(V)\,b(V)^\top
-  \right\},
+  b^{\d}(v;\widehat\eta) = \E_{P_0}\{\varphi_{\d}(O;\widehat\eta^{\d}) -
+  \varphi_{\d}(O;\eta_0^{\d})\mid V=v\},
 \]
-assuming \(M\) is nonsingular. The parameter \(\beta_{\d}\) is defined without
-assuming the working model is correct: \(v\mapsto b(v)^\top\beta_{\d}\) is the
-weighted least-squares projection of \(\theta_{\d}\) onto the span of \(b\),
-and retains this interpretation under arbitrary misspecification
-\cite{neugebauer2007nonparametric,rosenblum2010msm}. When the working model
-happens to hold, \(b(v)^\top\beta_{\d}=\theta_{\d}(v)\). For a contrast of two
-policies, \(\beta_\tau=\beta_{\d_1}-\beta_{\d_0}\) is the projection of
-\(\tau(\cdot)\), obtained by replacing \(\theta_{\d}\) with \(\tau\) throughout,
-or equivalently by using the contrast pseudo-outcome
-\(\varphi_\tau=\varphi_{\d_1}-\varphi_{\d_0}\).
+where the expectation is over $O$ with $\widehat\eta^{\d}$ held fixed, as
+guaranteed by cross-fitting. Because $\E_{P_0}\{\varphi_{\d}(O;\eta_0^{\d})\mid
+V=v\} = \theta_{\d}(v)$, this is exactly the conditional analogue of the
+scalar second-order remainder of the marginal LMTP estimator.
 
-Because
-\(\E\{\varphi_{\d}(O;\eta_0^{\d})\mid V=v\}=\theta_{\d}(v)\) by
-Theorem~\ref{thm:pseudooutcome-identification}, the projection coefficients
-admit the moment representation
-\(\beta_{\d}=M^{-1}\E\{h(V)b(V)\varphi_{\d}(O;\eta_0^{\d})\}\), which is a
-smooth finite-dimensional functional of the observed data law.
+\begin{proposition}[Product form of the conditional remainder]
+\label{prop:second-order-remainder}
+Let $\widehat\omega_{s-1}^{\d}(O) = \prod_{k=0}^{s-1}\widehat
+r_k^{\d}(A_k,H_k)$ with $\widehat\omega_{-1}^{\d}\equiv 1$. Under
+Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v}, and provided the
+estimated ratios and regressions are uniformly bounded,
+\[
+  b^{\d}(v;\widehat\eta) = -\sum_{s=0}^{T}\E_{P_0}\Big[
+  \widehat\omega_{s-1}^{\d}(O)\{\widehat r_s^{\d}(A_s,H_s) -
+  r_s^{\d}(A_s,H_s)\}\{\widehat m_s^{\d}(A_s,H_s) - m_s^{\d}(A_s,H_s)\}
+  \,\Big|\, V=v\Big].
+\]
+\end{proposition}
+
+The remainder is a sum of $T+1$ terms, each of which is a product of the
+estimation errors of one density ratio and the sequential regression
+estimation errors from the same timepoint, with no cross-time products, and each entering only through its conditional mean
+given $V=v$. The boundedness condition is used for one purpose: the $s$-th
+term is multiplied by the estimated cumulative weight
+$\widehat\omega_{s-1}^{\d}$, and bounding that weight is what allows each
+term to be controlled by the product of two $L_2$ norms with a constant that
+does not depend on $n$. It holds, for instance, when the outcome is bounded
+and the ratio estimates are truncated, as is routine in practice. Writing
+$\|f\|_{2,v}^2 = \E_{P_0}\{f(O)^2\mid V=v\}$ for the subgroup-restricted norm
+and $a\lesssim b$ for $a\leq Cb$ with a constant $C$ not depending on $n$,
+the Cauchy--Schwarz inequality gives, when
+$\max_s\sup_o|\widehat\omega_{s-1}^{\d}(o)| = O_p(1)$,
+\begin{equation}\label{eqn:product-rate}
+  |b^{\d}(v;\widehat\eta)| \lesssim \sum_{s=0}^{T}\|\widehat r_s^{\d} -
+  r_s^{\d}\|_{2,v}\,\|\widehat m_s^{\d} - m_s^{\d}\|_{2,v}.
+\end{equation}
+
+\subsection{Efficiency of the subgroup estimators}\label{subsec:theory-subgroup}
+
+\begin{assumption}[Regularity for subgroup estimation]
+\label{assump:subgroup-regularity}
+(i) Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} hold for each
+policy; (ii) $\min_{v\in\mathcal V}p_v$ is bounded away from zero; (iii) the
+sequential regressions are uniformly bounded and the cumulative ratios
+$\omega_s^{\d}$ are uniformly bounded or have sufficiently many bounded
+moments, so that the influence function has finite variance and the
+remainder bound \eqref{eqn:product-rate} applies; (iv) the nuisance functions are estimated with cross-fitting; (v) the
+estimated influence functions converge to their limits in $L_2(P_0)$; (vi)
+for each $v\in\mathcal V$ and each $s=0,\ldots,T$,
+$\|\widehat r_s^{\d}-r_s^{\d}\|_{2,v}\|\widehat m_s^{\d}-m_s^{\d}\|_{2,v} =
+o_p(n^{-1/2})$.
+\end{assumption}
+
+Condition (vi) holds, for instance, when every nuisance function converges at
+least as fast as the $o_p(n^{-1/4})$ rate attainable by many machine-learning
+estimators under smoothness or sparsity; by \eqref{eqn:product-rate} it implies that the
+conditional remainder is $o_p(n^{-1/2})$ at each $v$.
+
+\begin{theorem}[Asymptotic linearity and efficiency of the subgroup estimators]
+\label{thm:subgroup}
+Under Assumption~\ref{assump:subgroup-regularity}, for each
+$v\in\mathcal V$, both the one-step and the targeted estimator of
+Algorithm~\ref{alg:discrete} satisfy
+$\widehat\theta_{\d}(v) - \theta_{\d}(v) = \Pn D_{\d,v} + o_p(n^{-1/2})$,
+and hence $\sqrt n(\widehat\theta_{\d}-\theta_{\d})\rightsquigarrow
+N(0,\Sigma_{\d})$ with $\Sigma_{\d} = \E_{P_0}\{D_{\d}(O)D_{\d}(O)^\top\}$,
+where $D_{\d} = (D_{\d,v_1},\ldots,D_{\d,v_K})^\top$. The same holds for the
+contrast with $D_{\tau,v}$ and $\Sigma_\tau$. Since $D_{\d,v}$ is the
+efficient influence function of $\theta_{\d}(v)$ in the nonparametric model,
+both estimators attain the semiparametric efficiency bound, and
+$\widehat\Sigma_\tau = \Pn\{\widehat D_\tau\widehat D_\tau^\top\}$ is
+consistent for $\Sigma_\tau$.
+\end{theorem}
+
+The proof (Web Appendix~B) expands $\widehat\theta_{\d}(v)-\theta_{\d}(v)$
+into an empirical process term at the fixed true influence function, which
+cross-fitting makes possible without Donsker conditions; the empirical
+estimating equation term, which is exactly zero for the one-step estimator
+and $o_p(n^{-1/2})$ for the targeted estimator by construction of the
+fluctuation; and the remainder, which is $o_p(n^{-1/2})$ by
+Proposition~\ref{prop:second-order-remainder}. The joint normal limit over
+$\mathcal V$ justifies Algorithm~\ref{alg:simultaneous}: the simultaneous
+intervals have asymptotic coverage $1-\alpha$ uniformly over $v\in\mathcal V$
+and the homogeneity statistic is asymptotically $\chi^2_{K-1}$ under $H_0$.
+
+\begin{remark}[Multiple robustness]\label{rem:multiple-robustness}
+Proposition~\ref{prop:second-order-remainder} shows that the $s$-th term of
+the remainder vanishes if either $\widehat r_s^{\d}$ or $\widehat m_s^{\d}$ is
+consistent in $\|\cdot\|_{2,v}$. The sequential regressions are, however,
+estimated recursively, so $\widehat m_s^{\d}$ is consistent only when
+$\widehat m_{s+1}^{\d},\ldots,\widehat m_T^{\d}$ are as well. The product
+form therefore yields $(T+2)$-fold robustness in the sense of
+\citet{rotnitzky2017multiply} and \citet{diazNonparametricCausalEffects2023}:
+the conditional bias at $v$ vanishes provided that, for some
+$t\in\{-1,0,\ldots,T\}$, the ratios $\widehat r_0^{\d},\ldots,\widehat
+r_t^{\d}$ and the regressions $\widehat m_{t+1}^{\d},\ldots,\widehat
+m_T^{\d}$ are consistent, with the remaining nuisance estimates merely
+bounded. Consistent estimation of all ratios ($t=T$) or of all sequential
+regressions ($t=-1$) are the two extreme cases. The stronger $2^{T+1}$-fold
+robustness would require sequentially doubly robust regressions in place of
+the pseudo-outcome sequential regressions $m_t^{\d}$ in
+equation~\eqref{eqn:seqreg} \citep{diazNonparametricCausalEffects2023},
+which we leave to future work.
+\end{remark}
+
+\subsection{Oracle equivalence and multiple robustness of the DR-Learner}
+\label{subsec:theory-dr-learner}
+
+Following \citet{kennedyOptimalDoublyRobust2023a}, let $D^n$ and $Z^n$ denote
+the independent nuisance-training and second-stage samples, let
+$\widetilde\tau(v) = \widehat{\E}_n[\varphi_\tau(O;\eta_0)\mid V=v]$ be the
+oracle regression, and let $R_n^\star(v)$ denote its root mean squared
+error, $R_n^\star(v)^2 = \E[\{\widetilde\tau(v) - \tau(v)\}^2]$. The
+conditional pseudo-outcome bias is $b_{\mathrm{dr}}(v;D^n) = \E_{P_0}\{\widehat\varphi_\tau(O)
+- \varphi_\tau(O;\eta_0)\mid D^n, V=v\}$, the regression of the pseudo-outcome
+estimation error on $V$ given the training sample; it equals
+$b^{\d_1}(v;\widehat\eta) - b^{\d_0}(v;\widehat\eta)$ in the notation above.
+
+\begin{assumption}[Second-stage stability]\label{assump:stability}
+The second-stage estimator $\widehat{\E}_n$ is stable at $v$ with respect to a
+distance $d$: whenever $d\{\widehat\varphi_\tau,\varphi_\tau(\eta_0)\}
+\to_p 0$,
+\[
+  \frac{\widehat{\E}_n[\widehat\varphi_\tau(O)\mid V=v] -
+  \widehat{\E}_n[\varphi_\tau(O;\eta_0)\mid V=v] -
+  \widehat{\E}_n[b_{\mathrm{dr}}(V;D^n)\mid V=v]}{R_n^\star(v)} \to_p 0.
+\]
+\end{assumption}
+
+Linear smoothers satisfying mild conditions are stable in this sense
+\citep[Theorem 1]{kennedyOptimalDoublyRobust2023a}. We verified that the
+argument carries over to the longitudinal pseudo-outcome in Web Appendix~C.
+
+\begin{theorem}[Oracle equivalence of the CLMTP DR-Learner]\label{thm:dr-learner}
+Suppose Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} hold for
+$\d_1$ and $\d_0$, the nuisance functions are estimated with cross-fitting,
+and Assumption~\ref{assump:stability} holds. Then
+\[
+  \widehat\tau_{\mathrm{dr}}(v) - \widetilde\tau(v) =
+  \widehat{\E}_n[b_{\mathrm{dr}}(V;D^n)\mid V=v] + o_p\{R_n^\star(v)\},
+\]
+so that $\widehat\tau_{\mathrm{dr}}(v)-\tau(v) = \widetilde\tau(v) - \tau(v)
++ \widehat{\E}_n[b_{\mathrm{dr}}(V;D^n)\mid V=v] + o_p\{R_n^\star(v)\}$. If the smoothed
+conditional bias satisfies $\widehat{\E}_n[b_{\mathrm{dr}}(V;D^n)\mid V=v] =
+o_p\{R_n^\star(v)\}$, the DR-Learner is oracle equivalent at $v$. In
+particular, by Proposition~\ref{prop:second-order-remainder} and
+\eqref{eqn:product-rate}, oracle equivalence holds whenever the smoothed
+products $\widehat{\E}_n[\sum_s\|\widehat r_s^{\d}-r_s^{\d}\|_{2,V}
+\|\widehat m_s^{\d}-m_s^{\d}\|_{2,V}\mid V=v]$ are $o_p\{R_n^\star(v)\}$ for
+$\d\in\{\d_0,\d_1\}$, and the DR-Learner inherits the $(T+2)$-fold
+robustness of Remark~\ref{rem:multiple-robustness}.
+\end{theorem}
+
+The oracle error $R_n^\star(v)$ is typically of nonparametric order, so the
+rate condition on the nuisance products is weaker than the $o_p(n^{-1/2})$
+condition needed for the finite-dimensional parameters: the DR-Learner may be
+oracle efficient even when the subgroup estimators are not root-$n$
+consistent.
+
+\begin{remark}[Restricting the modifier set]\label{rem:subset}
+The DR-Learner of \citet{kennedyOptimalDoublyRobust2023a} regresses on the
+full covariate vector. The results above go through for a subset
+$V\subseteq L_0$: the pseudo-outcome \eqref{eqn:pseudo} is constructed using
+the full history, so confounding adjustment is unaffected, while the second
+stage conditions only on $V$ and the remainder is controlled in the
+$V$-conditional norm.
+\end{remark}
+
+\subsection{Inference for working-model projections}\label{subsec:theory-msm}
 
 \begin{proposition}[Efficient influence function of the projection]
 \label{prop:msm-eif}
 Under Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} and
-nonsingular \(M\), the parameter \(\beta_{\d}\) is pathwise differentiable with
-efficient influence function
-\[
-  D_{\beta,\d}(O)
-  =
-  M^{-1}
-  \,
-  h(V)\,b(V)
-  \left\{
-    \varphi_{\d}(O;\eta_0^{\d})
-    -
-    b(V)^\top\beta_{\d}
-  \right\}.
-\]
-For the contrast, \(D_{\beta,\tau}=D_{\beta,\d_1}-D_{\beta,\d_0}\).
+nonsingular $M$, the parameter $\beta_{\d}$ of \eqref{eqn:beta} is pathwise
+differentiable with efficient influence function
+$D_{\beta,\d}(O) = M^{-1}h(V)\mathrm{b}(V)\{\varphi_{\d}(O;\eta_0^{\d}) -
+\mathrm{b}(V)^\top\beta_{\d}\}$; for the contrast, $D_{\beta,\tau} = D_{\beta,\d_1} -
+D_{\beta,\d_0}$.
 \end{proposition}
 
-\begin{proof}
-The parameter solves the moment equation
-\(\E\,U(O;\beta)=0\) with
-\(U(O;\beta)=h(V)b(V)\{\varphi_{\d}(O;\eta_0^{\d})-b(V)^\top\beta\}\). The
-functional \(P\mapsto\E_P\{h(V)b(V)\theta_{\d,P}(V)\}\) has efficient influence
-function \(h(V)b(V)\varphi_{\d}(O;\eta_0^{\d})\) minus its mean, since
-\(\varphi_{\d}\) is the uncentered efficient influence function for the LMTP
-mean and \(h\,b\) is a fixed baseline-measurable weight; the contribution of
-the marginal law of \(V\) through \(M\) is absorbed by centering at
-\(b(V)^\top\beta_{\d}\), which renders \(D_{\beta,\d}\) mean zero by the normal
-equations. The delta method for estimating equations, with derivative matrix
-\(\partial_\beta\,\E\,U=-M\), gives the stated form. 
-\end{proof}
-
-The estimator is the weighted least-squares regression of the cross-fitted
-pseudo-outcomes of Section~\ref{subsec:crossfitting-nuisance} on the basis:
-\[
-  \widehat\beta_{\d}
-  =
-  \widehat M^{-1}
-  \,
-  \mathbb{P}_n
-  \left\{
-    h(V)\,b(V)\,
-    \widehat\varphi_{\d}(O)
-  \right\},
-  \qquad
-  \widehat M
-  =
-  \mathbb{P}_n
-  \left\{
-    h(V)\,b(V)\,b(V)^\top
-  \right\}.
-\]
-
-\begin{theorem}[Asymptotic linearity of the working-model projection]
-\label{thm:msm-projection-al}
+\begin{theorem}[Asymptotic linearity of the projection estimator]
+\label{thm:msm}
 Suppose Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} hold,
-\(M\) is nonsingular, \(h\) and \(b\) are bounded, the pseudo-outcomes are
-constructed with cross-fitting, the cumulative estimated ratios are bounded in
-probability, and the nuisance product-rate condition
-\[
-  \sum_{s=0}^{\tau}
-  \left\|
-    \widehat r_s^{\d}-r_{s}^{\d}
-  \right\|_{2}
-  \left\|
-    \widehat m_s^{\d}-m_{s}^{\d}
-  \right\|_{2}
-  =
-  o_p(n^{-1/2})
-\]
-holds in the marginal \(L_2(P_0)\) norm. Then
-\[
-  \widehat\beta_{\d}
-  -
-  \beta_{\d}
-  =
-  \mathbb{P}_n D_{\beta,\d}
-  +
-  o_p(n^{-1/2}),
-  \qquad
-  \sqrt n
-  \left(
-    \widehat\beta_{\d}
-    -
-    \beta_{\d}
-  \right)
-  \rightsquigarrow
-  N(0,\Sigma_\beta),
-  \qquad
-  \Sigma_\beta
-  =
-  \E
-  \left\{
-    D_{\beta,\d}
-    D_{\beta,\d}^\top
-  \right\},
-\]
-and \(\Sigma_\beta\) is consistently estimated by the sandwich estimator
-\[
-  \widehat\Sigma_\beta
-  =
-  \widehat M^{-1}
-  \,
-  \mathbb{P}_n
-  \left[
-    h(V)^2\,
-    b(V)\,b(V)^\top
-    \left\{
-      \widehat\varphi_{\d}(O)
-      -
-      b(V)^\top
-      \widehat\beta_{\d}
-    \right\}^2
-  \right]
-  \widehat M^{-1}.
-\]
-The same statements hold for the contrast with \(\varphi_\tau\),
-\(D_{\beta,\tau}\), and \(\beta_\tau\).
+$M$ is nonsingular, $h$ and $\mathrm{b}$ are bounded, the pseudo-outcomes are
+cross-fitted, the cumulative estimated ratios are bounded in probability, and
+$\sum_{s=0}^{T}\|\widehat r_s^{\d}-r_s^{\d}\|_2\|\widehat
+m_s^{\d}-m_s^{\d}\|_2 = o_p(n^{-1/2})$ in the marginal $L_2(P_0)$ norm. Then
+$\widehat\beta_{\d}-\beta_{\d} = \Pn D_{\beta,\d} + o_p(n^{-1/2})$, so
+$\sqrt n(\widehat\beta_{\d}-\beta_{\d})\rightsquigarrow N(0,\Sigma_\beta)$ with
+$\Sigma_\beta = \E(D_{\beta,\d}D_{\beta,\d}^\top)$, consistently estimated by
+the sandwich estimator
+$\widehat\Sigma_\beta = \widehat M^{-1}\Pn[h(V)^2\mathrm{b}(V)\mathrm{b}(V)^\top\{
+\widehat\varphi_{\d}(O) - \mathrm{b}(V)^\top\widehat\beta_{\d}\}^2]\widehat M^{-1}$.
+The same statements hold for the contrast.
 \end{theorem}
 
-\begin{proof}
-Writing
-\(\widehat\beta_{\d}-\beta_{\d}
-=\widehat M^{-1}\mathbb{P}_n\,h\,b\,
-\{\widehat\varphi_{\d}-b^\top\beta_{\d}\}\)
-and decomposing
-\(\widehat\varphi_{\d}
-=\varphi_{\d}(O;\eta_0^{\d})
-+b_{\widehat\eta}^{\d}(V)+e_{\widehat\eta}(O)\)
-as in the proof of Theorem~\ref{thm:dr-learner-oracle}, the term involving
-\(\varphi_{\d}(O;\eta_0^{\d})\) yields the influence-function expansion, the
-conditionally mean-zero term \(e_{\widehat\eta}\) is
-\(o_p(n^{-1/2})\) by cross-fitting, and the bias term is bounded by
-\(\|h\,b\|_\infty\,\E|b_{\widehat\eta}^{\d}(V)|\), which is
-\(o_p(n^{-1/2})\) under the product-rate condition by
-Proposition~\ref{prop:second-order-remainder} and the Cauchy--Schwarz
-inequality; \(\widehat M\to M\) in probability completes the argument. 
-\end{proof}
-
-\begin{remark}[Simultaneous bands for the fitted summary]
-\label{rem:msm-simultaneous}
-Wald intervals for individual coefficients (for example, a linear-trend slope)
-follow directly. For the fitted curve, a simultaneous band over any finite grid
-\(v_1,\ldots,v_G\) is
-\(b(v_g)^\top\widehat\beta_{\d}\pm
-c_{1-\alpha}\{b(v_g)^\top\widehat\Sigma_\beta\,b(v_g)/n\}^{1/2}\), where
-\(c_{1-\alpha}\) is the max-\(|Z|\) critical value computed from the Gaussian
-vector with correlation matrix induced by
-\(\{b(v_g)^\top\widehat\Sigma_\beta\,b(v_{g'})\}_{g,g'}\), exactly as in
-Section~\ref{subsec:subgroup-tmle}. Homogeneity of the effect in \(V\) within
-the working model corresponds to the null that all non-intercept coordinates of
-\(\beta_\tau\) vanish, testable by a Wald statistic based on
-\(\widehat\Sigma_\beta\).
-\end{remark}
-
-\begin{remark}[The subgroup TMLE as a saturated projection]
-\label{rem:msm-saturated}
-When \(V\) is discrete with support \(\{v_1,\ldots,v_K\}\), taking
-\(h\equiv 1\) and the saturated basis
-\(b(v)=\{\mathds{1}(v=v_1),\ldots,\mathds{1}(v=v_K)\}^\top\) gives
-\(\widehat\beta_{\d,k}
-=\mathbb{P}_n\{\mathds{1}(V=v_k)\widehat\varphi_{\d}\}/\widehat p_{v_k}\), the
-one-step subgroup estimator, with \(D_{\beta,\d}\) reducing coordinatewise to
-the subgroup efficient influence functions
-\(D_{\d,v}\) of Section~\ref{subsec:subgroup-tmle}. The working-model
-formulation therefore nests the subgroup analysis, and the TMLE of
-Section~\ref{subsec:subgroup-tmle} may be viewed as its targeted refinement,
-whose plug-in form guarantees that estimates respect the parameter space.
-\end{remark}
-
-\section{Theoretical Properties}
-\label{sec:theory}
-
-We now describe the asymptotic properties of the proposed estimators. 
-The finite subgroup TMLE is a regular asymptotically linear estimator of the
-vector of subgroup-specific LMTP effects under standard cross-fitting and
-second-order remainder conditions. The DR-Learner is analyzed as a regression
-with estimated pseudo-outcomes. Its behavior is compared to the benchmark
-regression that would be obtained if the nuisance functions were known.
-
-Throughout this section, let \(P_0\) denote the true observed data law. For a
-policy \(\mathbbm d\), let \(\eta_0^{\mathbbm d}\) denote the corresponding true
-nuisance functions, and let
+Wald intervals for individual coefficients, for example a linear-trend slope,
+follow directly. For the fitted curve, a simultaneous band over a finite grid
+$v_1,\ldots,v_G$ is
 \[
-  \varphi_{\mathbbm d}(O;\eta_0^{\mathbbm d})
+  \mathrm{b}(v_g)^\top\widehat\beta_{\d} \pm c_{1-\alpha}\{\mathrm{b}(v_g)^\top
+  \widehat\Sigma_\beta \mathrm{b}(v_g)/n\}^{1/2}, \qquad g=1,\ldots,G,
 \]
-denote the uncentered LMTP influence-function pseudo-outcome defined in
-Section~\ref{subsec:uncentered-eif-pseudooutcomes}. For a contrast of two
-policies \(\mathbbm d_1\) and \(\mathbbm d_0\), define
-\[
-  \varphi_{\tau}(O;\eta_0)
-  =
-  \varphi_{\mathbbm d_1}(O;\eta_0^{\mathbbm d_1})
-  -
-  \varphi_{\mathbbm d_0}(O;\eta_0^{\mathbbm d_0}).
-\]
+with $c_{1-\alpha}$ the max-$|Z|$ critical value from the Gaussian vector
+with covariance matrix $\{\mathrm{b}(v_g)^\top\widehat\Sigma_\beta
+\mathrm{b}(v_{g'})\}_{g,g'}$, exactly as in Algorithm~\ref{alg:simultaneous}. Within the working model, effect homogeneity corresponds to the null
+hypothesis that all non-intercept coordinates of $\beta_\tau$ vanish, which
+can be tested by a Wald statistic based on $\widehat\Sigma_\beta$.
+Proofs are in Web Appendix~D.
 
-\subsection{Asymptotic linearity of the subgroup TMLE}
-\label{subsec:theory-subgroup-tmle}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Simulation studies}\label{sec:simulations}
 
-Suppose \(V\) is discrete with finite support
-\[
-  \mathcal V = \{v_1,\ldots,v_K\}.
-\]
-Let
-\[
-  \theta_{\mathbbm d}
-  =
-  \{\theta_{\mathbbm d}(v_1),\ldots,\theta_{\mathbbm d}(v_K)\}^\top
-\]
-denote the vector of policy-specific subgroup LMTP means. For a contrast of two
-policies, write
-\[
-  \tau
-  =
-  \{\tau(v_1),\ldots,\tau(v_K)\}^\top.
-\]
-The efficient influence function for the policy-specific subgroup mean
-\(\theta_{\mathbbm d}(v)\) is
-\[
-  D_{\mathbbm d,v}(O)
-  =
-  \frac{\mathds{1}(V=v)}{p_v}
-  \left\{
-    \varphi_{\mathbbm d}(O;\eta_0^{\mathbbm d})
-    -
-    \theta_{\mathbbm d}(v)
-  \right\},
-  \qquad
-  p_v = P_0(V=v).
-\]
-For a contrast,
-\[
-  D_{\tau,v}(O)
-  =
-  D_{\mathbbm d_1,v}(O)
-  -
-  D_{\mathbbm d_0,v}(O).
-\]
-Let
-\[
-  D_\tau(O)
-  =
-  \{D_{\tau,v_1}(O),\ldots,D_{\tau,v_K}(O)\}^\top.
-\]
+\subsection{Subgroup CLMTP estimators}\label{subsec:sim-discrete}
 
-\begin{assumption}[Regularity for subgroup TMLE]
-\label{assump:subgroup-tmle-regularity}
-The following conditions hold.
-\begin{enumerate}
-  \item The identification assumptions in
-  Section~\ref{subsec:identification-assumptions} hold for each policy under
-  consideration.
+We assessed the one-step and targeted estimators of
+Algorithm~\ref{alg:discrete} and the simultaneous inference of
+Algorithm~\ref{alg:simultaneous} under a factorial design crossing (a) two
+and three exposure time points ($T\in\{1,2\}$, matching the $k=2$ and $k=3$
+histories of the case study), (b) a simple and a complex data-generating process,
+and (c) simple and complex nuisance estimators (generalized linear models
+versus a super learner that includes correctly specified learners). The
+complex data-generating process was designed with synthetic analogues of the
+baseline and time-varying variables of the case study in
+Section~\ref{sec:application}, so that performance is examined in the most
+relevant possible setting. The LMTPs
+contrasted mirror the case study: $\d_1$ reduces the continuous exposure at
+each time point by 5\% according to \eqref{eqn:policy}, and $\d_0$ leaves
+the exposure unchanged. The map is linear and invertible on $(0,\infty)$, so
+the density ratio is $r_t^{\d}(a_t,h_t) = g_t(a_t/0.95\mid
+h_t)/\{0.95\,g_t(a_t\mid h_t)\}$ for $a_t>0$, and any point mass at zero
+exposure is mapped to itself.
+Each configuration used \todo{$R$} Monte Carlo replicates at sample sizes
+$n\in\{\todo{500, 1000, 2000, 5000}\}$. \todo{State how the truth was
+computed, e.g.\ by Monte Carlo under the post-policy law with $10^6$ units.}
 
-  \item For each \(v\in\mathcal V\), \(p_v>0\), and
-  \(\min_{v\in\mathcal V}p_v\) is bounded away from zero.
+Table~\ref{tab:sim1-subgroup} reports, for one representative subgroup, the
+mean estimate, the true value, bias, empirical coverage of the nominal 95\%
+marginal interval, and mean squared error. Table~\ref{tab:sim1-joint} reports
+the joint coverage of the simultaneous intervals across all subgroups and the
+rejection rate of the homogeneity test under the null and under an
+alternative; Web Figure~1 compares the joint coverage of the max-$|Z|$
+simultaneous intervals with Bonferroni-adjusted and unadjusted intervals
+across sample sizes and data-generating processes. \todo{Summarize: bias shrinking with $n$ at the expected rate;
+coverage near nominal once nuisances are flexibly estimated; the TMLE and
+one-step comparable at larger $n$ with the TMLE better behaved at small $n$
+and in the presence of large weights; simultaneous intervals achieving joint
+coverage where marginal intervals do not.}
 
-  \item The outcome and sequential regressions are uniformly bounded, and the
-  cumulative density ratios
-  \(\omega_s^{\mathbbm d}(O)=\prod_{t=0}^s r_t^{\mathbbm d}(A_t,H_t)\) are
-  uniformly bounded or have sufficiently many bounded moments.
+\begin{table}[htbp]
+\caption{Simulation study 1. Monte Carlo performance of the one-step and
+targeted subgroup CLMTP estimators for one representative subgroup in the
+three-time-point design ($T=2$), by data-generating process (DGP), nuisance
+estimator, and sample size $n$. Bias and mean squared error (MSE) are
+relative to the true subgroup contrast; coverage is the empirical coverage
+of nominal 95\% marginal confidence intervals. ``Oracle'' uses the true
+nuisance functions.}
+\label{tab:sim1-subgroup}
+\begin{center}
+\setstretch{1}\small
+\input{tables/table1_subgroup}
+\end{center}
+\end{table}
 
-  \item The nuisance functions are estimated using cross-fitting, so that
-  nuisance estimation and evaluation of the estimating equations are performed
-  on independent samples.
+\begin{table}[htbp]
+\caption{Simulation study 1. Joint coverage across all subgroups of the
+marginal 95\% intervals and of the simultaneous 95\% intervals of
+Algorithm~\ref{alg:simultaneous}, and the rejection rate of the homogeneity
+test under the null (size) and under the alternative (power), in the
+three-time-point design ($T=2$). Size is not reported for the super learner,
+for which the null-effect configuration was not run.}
+\label{tab:sim1-joint}
+\begin{center}
+\setstretch{1}\small
+\input{tables/table2_joint}
+\end{center}
+\end{table}
 
-  \item The targeting step solves the empirical efficient influence-function
-  equations up to negligible error:
-  \[
-    \mathbb{P}_n
-    \widehat D_{\mathbbm d,v}
-    =
-    o_p(n^{-1/2})
-    \qquad
-    \text{for all }v\in\mathcal V.
-  \]
+\subsection{CLMTP DR-Learner}\label{subsec:sim-drlearner}
 
-  \item The second-order remainder for each policy satisfies
-  \[
-    R_{\mathbbm d,n}(v)
-    =
-    o_p(n^{-1/2})
-    \qquad
-    \text{for all }v\in\mathcal V.
-  \]
-\end{enumerate}
-\end{assumption}
+We assessed the DR-Learner of Algorithm~\ref{alg:drlearner} with three time
+points and a continuous effect modifier $V$, using \todo{second-stage
+learner, e.g.\ a local linear smoother / smoothing spline} and \todo{nuisance
+learners}. Figure~\ref{fig:sim2-drlearner} displays the estimated conditional
+contrast $\widehat\tau_{\mathrm{dr}}(v)$ with pointwise and uniform
+uncertainty intervals over the support of $V$ for one replicate, together
+with the empirical coverage of the intervals across replicates as a function
+of $v$. \todo{Summarize: oracle-equivalent behaviour at moderate $n$;
+coverage of the intervals in the interior versus near the boundary of the
+support; the effect of nuisance misspecification at individual time points
+consistent with Remark~\ref{rem:multiple-robustness}.} Additional
+configurations are reported in Web Appendix~E.
 
-\begin{theorem}[Asymptotic linearity of the subgroup TMLE]
-\label{thm:subgroup-tmle-al}
-Under Assumption~\ref{assump:subgroup-tmle-regularity},
-\[
-  \widehat\theta_{\mathbbm d,\mathrm{tmle}}(v)
-  -
-  \theta_{\mathbbm d}(v)
-  =
-  \mathbb{P}_n D_{\mathbbm d,v}
-  +
-  o_p(n^{-1/2})
-\]
-for each \(v\in\mathcal V\). Hence
-\[
-  \sqrt n
-  \left\{
-    \widehat\theta_{\mathbbm d,\mathrm{tmle}}
-    -
-    \theta_{\mathbbm d}
-  \right\}
-  \rightsquigarrow
-  N(0,\Sigma_{\mathbbm d}),
-\]
-where
-\[
-  \Sigma_{\mathbbm d}
-  =
-  \mathbb{E}_{P_0}
-  \left[
-    D_{\mathbbm d}(O)D_{\mathbbm d}(O)^\top
-  \right].
-\]
-For a contrast of two policies,
-\[
-  \widehat\tau_{\mathrm{tmle}}(v)-\tau(v)
-  =
-  \mathbb{P}_n D_{\tau,v}
-  +
-  o_p(n^{-1/2}),
-\]
-and therefore
-\[
-  \sqrt n
-  \left\{
-    \widehat\tau_{\mathrm{tmle}}
-    -
-    \tau
-  \right\}
-  \rightsquigarrow
-  N(0,\Sigma_\tau),
-\]
-where
-\[
-  \Sigma_\tau
-  =
-  \mathbb{E}_{P_0}
-  \left[
-    D_\tau(O)D_\tau(O)^\top
-  \right].
-\]
-\end{theorem}
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{figures/sim2_drlearner}
+\caption{Simulation study 2. Left: estimated conditional CLMTP contrast
+$\widehat\tau_{\mathrm{dr}}(v)$ from the DR-Learner for one replicate, with
+the true contrast (dashed), pointwise 95\% intervals (dark), and a uniform
+95\% band (light). Right: empirical coverage across Monte Carlo replicates,
+as a function of $v$, of the pointwise intervals for the truth (solid) and
+for the working-model projection (dotted), and of the uniform band for the
+truth at all $v$ simultaneously (dashed); the horizontal lines mark the
+nominal 95\% level.}
+\label{fig:sim2-drlearner}
+\end{figure}
 
-\begin{proof}
-We give the argument for a single policy. The contrast result follows by
-linearity. By the definition of the subgroup parameter and the efficient
-influence function,
-\[
-  \widehat\theta_{\mathbbm d,\mathrm{tmle}}(v)
-  -
-  \theta_{\mathbbm d}(v)
-  =
-  (\mathbb{P}_n-P_0)D_{\mathbbm d,v}
-  +
-  \mathbb{P}_n
-  \widehat D_{\mathbbm d,v}
-  +
-  R_{\mathbbm d,n}(v)
-  +
-  o_p(n^{-1/2}).
-\]
-The empirical estimating equation term
-\(\mathbb{P}_n\widehat D_{\mathbbm d,v}\) is \(o_p(n^{-1/2})\) by the targeting
-condition. The second-order remainder is \(o_p(n^{-1/2})\) by assumption. The
-cross-fitting construction removes the need for Donsker restrictions on the
-estimated nuisance functions and allows the leading empirical process term to be
-evaluated at the fixed true influence function. Thus
-\[
-  \widehat\theta_{\mathbbm d,\mathrm{tmle}}(v)
-  -
-  \theta_{\mathbbm d}(v)
-  =
-  \mathbb{P}_nD_{\mathbbm d,v}
-  +
-  o_p(n^{-1/2}).
-\]
-The multivariate central limit theorem gives the joint normal limit over
-\(v\in\mathcal V\).
-\end{proof}
-
-\begin{remark}
-The empirical covariance estimator
-\[
-  \widehat\Sigma_{\tau}
-  =
-  \mathbb{P}_n
-  \left[
-    \widehat D_{\tau}(O)
-    \widehat D_{\tau}(O)^\top
-  \right]
-\]
-is consistent for \(\Sigma_\tau\) under the same conditions, provided the
-estimated influence functions converge in \(L_2(P_0)\) to their population
-limits.
-\end{remark}
-
-\subsection{Oracle equivalence of the DR-Learner}
-\label{subsec:theory-dr-learner}
-
-We next study the DR-Learner for the conditional LMTP contrast
-\[
-  \tau(v)
-  =
-  \mathbb{E}_{P_0}
-  \{\varphi_\tau(O;\eta_0)\mid V=v\}.
-\]
-Let \(\widehat\varphi_{\tau,i}\) be the cross-fitted estimated pseudo-outcome
-defined in Section~\ref{subsec:dr-learner}. Let
-\[
-  \widehat{\mathbb E}_n[Z\mid V=v]
-\]
-denote a generic second-stage regression estimator applied to an outcome
-\(Z\) and evaluated at \(V=v\). This notation may represent, for example, a linear regression,
-a series or sieve regression, spline regression, or local polynomial regression. 
-Following \cite{kennedyOptimalDoublyRobust2023a}, the second stage regressor
-needs to be a \textit{linear smoother} (a wide class of methods) for oracle equivalency
-results to be achieved.
-
-The feasible DR-Learner is
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    \widehat\varphi_\tau
-    \mid V=v
-  \right].
-\]
-The benchmark regression that would be obtained if the nuisance functions were
-known is
-\[
-  \widetilde\tau(v)
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    \varphi_\tau(O;\eta_0)
-    \mid V=v
-  \right].
-\]
-This benchmark is not available in practice; it is used only to measure the
-cost of estimating the nuisance functions.
-
-Define the conditional pseudo-outcome bias
-\[
-  b_{\widehat\eta}(v)
-  =
-  \mathbb{E}_{P_0}
-  \left[
-    \widehat\varphi_\tau(O)
-    -
-    \varphi_\tau(O;\eta_0)
-    \mid
-    \widehat\eta,V=v
-  \right].
-\]
-Equivalently, \(b_{\widehat\eta}(v)\) is the regression function of the
-pseudo-outcome estimation error on \(V\), conditional on the nuisance training
-sample.
-
-\begin{assumption}[Second-stage stability]
-\label{assump:second-stage-stability}
-We say that \(\widehat{\mathbb E}_n\) is stable at \(V=v\), with respect to a
-distance \(d\), if
-\[
-  \frac{
-    \widehat{\mathbb E}_n
-    \left[
-      \widehat\varphi_\tau(O)
-      \mid V=v
-    \right]
-    -
-    \widehat{\mathbb E}_n
-    \left[
-      \varphi_\tau(O;\eta_0)
-      \mid V=v
-    \right]
-    -
-    \widehat{\mathbb E}_n
-    \left[
-      b_{\widehat\eta}(V)
-      \mid V=v
-    \right]
-  }{
-    \sqrt{
-      \mathbb E
-      \left[
-        \left(
-          \widehat{\mathbb E}_n
-          \left[
-            \varphi_\tau(O;\eta_0)
-            \mid V=v
-          \right]
-          -
-          \mathbb E_{P_0}
-          \left[
-            \varphi_\tau(O;\eta_0)
-            \mid V=v
-          \right]
-        \right)^2
-      \right]
-    }
-  }
-  \overset{p}{\longrightarrow}
-  0
-\]
-whenever
-\[
-  d\{\widehat\varphi_\tau,\varphi_\tau(\eta_0)\}
-  \overset{p}{\longrightarrow}
-  0.
-\]
-\end{assumption}
-
-\begin{theorem}[Oracle equivalence of the LMTP DR-Learner]
-\label{thm:dr-learner-oracle}
-Suppose the identification assumptions hold for both policies
-\(\mathbbm d_1\) and \(\mathbbm d_0\). Suppose the nuisance functions are
-estimated with cross-fitting and that
-Assumption~\ref{assump:second-stage-stability} holds. Then
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  -
-  \widetilde\tau(v)
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    b_{\widehat\eta}(V)
-    \mid V=v
-  \right]
-  +
-  o_p\{R_n^\star(v)\}.
-\]
-Consequently,
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  -
-  \tau(v)
-  =
-  \widetilde\tau(v)
-  -
-  \tau(v)
-  +
-  \widehat{\mathbb E}_n
-  \left[
-    b_{\widehat\eta}(V)
-    \mid V=v
-  \right]
-  +
-  o_p\{R_n^\star(v)\}.
-\]
-If
-\[
-  \widehat{\mathbb E}_n
-  \left[
-    b_{\widehat\eta}(V)
-    \mid V=v
-  \right]
-  =
-  o_p\{R_n^\star(v)\},
-\]
-then
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  -
-  \widetilde\tau(v)
-  =
-  o_p\{R_n^\star(v)\}.
-\]
-Thus the feasible DR-Learner is oracle equivalent at \(v\).
-\end{theorem}
-
-\begin{proof}
-Conditional on the nuisance training sample, decompose the estimated
-pseudo-outcome as
-\[
-  \widehat\varphi_\tau(O)
-  =
-  \varphi_\tau(O;\eta_0)
-  +
-  b_{\widehat\eta}(V)
-  +
-  e_{\widehat\eta}(O),
-\]
-where
-\[
-  \mathbb{E}_{P_0}
-  \{e_{\widehat\eta}(O)\mid \widehat\eta,V\}
-  =
-  0.
-\]
-Applying the second-stage regression estimator gives
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    \varphi_\tau(O;\eta_0)
-    +
-    b_{\widehat\eta}(V)
-    +
-    e_{\widehat\eta}(O)
-    \mid V=v
-  \right].
-\]
-By Assumption~\ref{assump:second-stage-stability},
-\[
-  \widehat\tau_{\mathrm{dr}}(v)
-  -
-  \widehat{\mathbb E}_n
-  \left[
-    \varphi_\tau(O;\eta_0)
-    \mid V=v
-  \right]
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    b_{\widehat\eta}(V)
-    \mid V=v
-  \right]
-  +
-  o_p\{R_n^\star(v)\}.
-\]
-Since
-\[
-  \widetilde\tau(v)
-  =
-  \widehat{\mathbb E}_n
-  \left[
-    \varphi_\tau(O;\eta_0)
-    \mid V=v
-  \right],
-\]
-the first equation of the theorem follows. Adding and subtracting \(\tau(v)\) gives the 
-second equation. The oracle equivalence claim follows if the smoothed conditional bias
-is negligible relative to the oracle regression error.
-\end{proof}
-
-\begin{corollary}[Consistency of the DR-Learner]
-\label{cor:dr-learner-consistency}
-Suppose the conditions of Theorem~\ref{thm:dr-learner-oracle} hold. 
-If the oracle regression is consistent for the truth, and the 
-conditional pseudo-outcome bias 
-decays to zero, then the oracle regression will be consistent. 
-\end{corollary}
-
-\begin{proof}
-The result follows immediately from the expansion in
-Theorem~\ref{thm:dr-learner-oracle}.
-\end{proof}
-
-\subsection{Second-order bias and nuisance-rate conditions}
-\label{subsec:second-order-bias}
-
-% Both estimators require control of a second-order remainder: condition 6 of
-% Assumption~\ref{assump:subgroup-tmle-regularity} for the subgroup TMLE, and the
-% conditional-bias condition
-% \(\widehat{\mathbb E}_n\{b_{\widehat\eta}(V)\mid V=v\}=o_p\{R_n^\star(v)\}\) of
-% Theorem~\ref{thm:dr-learner-oracle} for the DR-Learner. In this section we give
-% these remainders an explicit form and derive sufficient nuisance rate
-% conditions. The key object is the conditional bias of the uncentered
-% pseudo-outcome under estimated nuisances,
-% \[
-%   b_{\widehat\eta}^{\d}(v)
-%   =
-%   \mathbb{E}_{P_0}
-%   \left\{
-%     \varphi_{\d}(O;\widehat\eta^{\d})
-%     -
-%     \varphi_{\d}(O;\eta_0^{\d})
-%     \mid V=v
-%   \right\},
-% \]
-% where the expectation is over \(O\) with the estimated nuisances
-% \(\widehat\eta^{\d}\) held fixed (as guaranteed by cross-fitting). Because
-% \(\mathbb{E}_{P_0}\{\varphi_{\d}(O;\eta_0^{\d})\mid V=v\}=\theta_{\d}(v)\) by
-% Theorem~\ref{thm:pseudooutcome-identification}, \(b_{\widehat\eta}^{\d}\) is
-% exactly the conditional analogue of the scalar second-order remainder, and the
-% subgroup TMLE remainder satisfies
-% \(R_{\d,n}(v)=b_{\widehat\eta}^{\d}(v)+o_p(n^{-1/2})\) under the conditions of
-% Remark~\ref{rem:subgroup-proportion} below.
-
-% \begin{proposition}[Product form of the conditional remainder]
-% \label{prop:second-order-remainder}
-% Let \(\widehat\omega_{s-1}^{\d}(O)=\prod_{k=0}^{s-1}\widehat
-% r_k^{\d}(A_k,H_k)\) with the convention \(\widehat\omega_{-1}^{\d}\equiv 1\).
-% Under Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v}, and
-% provided the estimated ratios and regressions are uniformly bounded,
-% \[
-%   b_{\widehat\eta}^{\d}(v)
-%   =
-%   -
-%   \sum_{s=0}^{\tau}
-%   \mathbb{E}_{P_0}
-%   \left[
-%     \widehat\omega_{s-1}^{\d}(O)
-%     \left\{
-%       \widehat r_s^{\d}(A_s,H_s)
-%       -
-%       r_{s}^{\d}(A_s,H_s)
-%     \right\}
-%     \left\{
-%       \widehat m_s^{\d}(A_s,H_s)
-%       -
-%       m_{s}^{\d}(A_s,H_s)
-%     \right\}
-%     \,\middle|\,
-%     V=v
-%   \right].
-% \]
-% \end{proposition}
-
-% \begin{proof}
-% The argument telescopes the sum defining \(\varphi_{\d}\) one time point at a
-% time, using at each \(s\) the intervention-density identity
-% \(\mathbb{E}\{f(A_s^{\d},H_s)\mid H_s\}
-% =\mathbb{E}\{r_s^{\d}(A_s,H_s)f(A_s,H_s)\mid H_s\}\), which holds for any
-% bounded \(f\) by Assumption~\ref{assump:policy-regularity} and the definition
-% of \(r_s^{\d}\). Note that the cumulative weight multiplying the \(s\)-th
-% product is the \emph{estimated} weight \(\widehat\omega_{s-1}^{\d}\), not its
-% population counterpart.
-% \end{proof}
-
-% Two features of Proposition~\ref{prop:second-order-remainder} drive the rate
-% conditions used throughout Section~\ref{sec:theory}. First, the remainder is a
-% sum of \(\tau+1\) terms, each a product of the estimation errors of one density
-% ratio and its same-time-point sequential regression; there are no cross-time
-% products. Second, each product enters only through its conditional mean given
-% \(V=v\), so all rates may be taken with respect to the subgroup-restricted norm
-% \[
-%   \|f\|_{2,v}^2
-%   =
-%   \mathbb{E}_{P_0}
-%   \left\{
-%     f(O)^2 \mid V=v
-%   \right\}.
-% \]
-
-% \begin{corollary}[Sufficient product-rate conditions]
-% \label{cor:product-rates}
-% Suppose \(\max_{s}\sup_o|\widehat\omega_{s-1}^{\d}(o)|=O_p(1)\). Then, by the
-% Cauchy--Schwarz inequality,
-% \[
-%   \left|b_{\widehat\eta}^{\d}(v)\right|
-%   \;\lesssim\;
-%   \sum_{s=0}^{\tau}
-%   \left\|
-%     \widehat r_s^{\d}-r_{s}^{\d}
-%   \right\|_{2,v}
-%   \left\|
-%     \widehat m_s^{\d}-m_{s}^{\d}
-%   \right\|_{2,v}.
-% \]
-% In particular, if for every \(s=0,\ldots,\tau\),
-% \(\|\widehat r_s^{\d}-r_{s}^{\d}\|_{2,v}
-%   \|\widehat m_s^{\d}-m_{s}^{\d}\|_{2,v}
-%   =o_p(n^{-1/2})\)
-% --- as holds when each nuisance converges at the \(o_p(n^{-1/4})\) rate
-% attainable by many machine-learning estimators under smoothness or sparsity ---
-% then \(R_{\d,n}(v)=o_p(n^{-1/2})\), and condition 6 of
-% Assumption~\ref{assump:subgroup-tmle-regularity} is satisfied.
-% \end{corollary}
-
-% \begin{remark}[Multiple robustness]
-% \label{rem:multiple-robustness}
-% The product form implies \(2^{\tau+1}\)-fold robustness: the conditional bias
-% at \(v\) vanishes provided that, for \emph{each} time point \(s\) separately,
-% at least one of \(\widehat r_s^{\d}\) and \(\widehat m_s^{\d}\) is consistent
-% in \(\|\cdot\|_{2,v}\), with the other merely bounded. Consistent estimation of
-% all ratios, or of all sequential regressions, are two special cases.
-% \end{remark}
-
-\textit{\textcolor{BrickRed}{To be rewritten}}
-
-
-\section{Simulation Study}
-\label{sec:simulation-study}
-
-\subsection{Results}
-\label{subsec:sim1-results}
-
-\section{Application}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Case study: deforestation and malaria incidence in Madagascar}
 \label{sec:application}
 
-\section{Discussion}
-\label{sec:discussion}
+\subsection{Data and scientific question}
 
-\section{References}
-\bibliography{refs}
+Malaria remains a leading cause of morbidity in Madagascar, and the island's
+ecological zones differ markedly in vector ecology, forest cover, and
+transmission intensity \todo{cite}. Deforestation has been hypothesized to
+alter malaria transmission through changes in mosquito breeding habitat,
+microclimate, and human settlement patterns, with mechanisms and even the
+direction of effect plausibly depending on ecological context \todo{cite}.
+We studied the effects of annual deforestation on annualized malaria
+incidence rates at 2,773 health facilities, allowing for effect
+heterogeneity by ecological zone, by baseline forest cover, and by spatial
+location. We analysed three outcome years, 2022, 2023, and 2024, separately;
+for each, the exposure history comprises the $k=2$ preceding years of annual
+forest loss and time-varying covariates ($T=1$ in the notation of
+Section~\ref{sec:setup}), and for 2024 we additionally used $k=3$ years of
+history ($T=2$) as a sensitivity analysis. The unit of analysis is
+each health facility's geographic catchment area (healthshed); the exposure
+$A_t$ is annual forest loss in the healthshed in year $t$ of the history
+\todo{define units}; the outcome $Y$ is the annualized malaria incidence rate
+in the outcome year; baseline confounders $L_0$ include elevation, spatial
+location (latitude and longitude), ecological zone, and baseline forest cover;
+and time-varying confounders $L_t$ include temperature range, maximum and
+minimum temperature, number of rainy days (exceeding 2mm), and longest wet
+spell. A more detailed listing of the data sources and covariates used is
+available in Web Appendix~F.
 
-\section{Acknowledgments}
+We contrasted the policy $\d_1$ that reduces annual forest loss in every
+healthshed and year by 5\% according to \eqref{eqn:policy}, with the policy
+$\d_0$ of no intervention; healthsheds with no forest loss in a year are
+unaffected by $\d_1$. \todo{Report the support-condition and
+effective-sample-size diagnostics that motivated the 5\% choice.} Nuisance functions were estimated by cross-fitted super
+learning with \todo{library} using the R package \texttt{modulatR}.
+
+\subsection{Effect modification by ecological zone}
+
+We estimated subgroup CLMTP contrasts with ecological zone as the suspected
+effect modifier using the targeted estimator of Algorithm~\ref{alg:discrete}.
+Figure~\ref{fig:case-discrete} displays the estimated contrasts by zone with
+marginal and simultaneous 95\% confidence intervals. The estimated marginal
+contrast was YY.Y (95\% CI: YY.Y, YY.Y) cases per 1,000 person-years, and
+the zone-specific contrasts ranged from YY.Y (YY.Y, YY.Y) in the \todo{zone}
+to YY.Y (YY.Y, YY.Y) in the \todo{zone}. The test of the null hypothesis that
+ecological zone plays no role in explaining the effect of deforestation on
+malaria incidence at the yearly time scale (Algorithm~\ref{alg:simultaneous})
+gave $\chi^2_{K-1} = $ YY.Y ($p = $ 0.YY).
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{figures/case_ecozone}
+\caption{Case study. Estimated change in uncomplicated malaria incidence
+(cases per 100,000 people) in 2023 under policies that reduce deforestation
+in 2021--2022 by 1\% to 5\% in every exposure year, relative to no
+intervention, by ecological zone and for all healthsheds
+combined. Population-weighted targeted estimator (Algorithm~\ref{alg:discrete})
+pooled over 40 multiple imputations; bars are 95\% confidence intervals.
+\todo{Replace with the $k=2$ primary design and add the simultaneous
+intervals of Algorithm~\ref{alg:simultaneous}.}}
+\label{fig:case-discrete}
+\end{figure}
+
+\subsection{Effect modification by baseline forest cover}
+
+We estimated the continuous CLMTP contrast with baseline forest cover as the
+effect modifier using the DR-Learner of Algorithm~\ref{alg:drlearner} with a
+\todo{second-stage smoother} and summarized it with the working-model
+projection of Section~\ref{subsec:msm} onto \todo{a linear basis / a
+natural cubic spline basis}. Figure~\ref{fig:case-forest} displays the
+estimated conditional contrast curve with pointwise and uniform 95\%
+intervals and the fitted working-model summary. The projected slope was YY.Y
+(YY.Y, YY.Y) per 10 percentage points of baseline forest cover, and the
+within-working-model test of homogeneity gave $p = $ 0.YY.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{figures/case_forest_cover}
+\caption{Case study. Estimated change in uncomplicated malaria incidence
+(cases per 100,000 people) as a function of baseline forest cover (percent
+of healthshed area), for reductions in deforestation of 1\% to 5\% (columns),
+from the CLMTP DR-Learner (Algorithm~\ref{alg:drlearner}) for the 2023 outcome
+year with $k=3$ years of history. Rows: working-model projections onto
+linear, quadratic, and cubic bases (Section~\ref{subsec:msm}) and a
+local-linear second stage with bandwidth 0.5 standard deviations. Dark
+bands are pointwise 95\% intervals; light bands are uniform 95\% bands over
+the grid. Rug marks show the distribution of baseline forest cover. Pooled
+over 40 multiple imputations. \todo{Choose the one or two rows to keep and
+move the rest to Web Appendix E.}}
+\label{fig:case-forest}
+\end{figure}
+
+\subsection{Spatial effect modification}
+
+Finally, we used latitude and longitude jointly as effect modifiers, with a
+spatial smoother \todo{name the method, e.g.\ a local linear or
+geographically weighted regression} as the second stage of the DR-Learner,
+to estimate a map of the conditional contrast across Madagascar.
+Figure~\ref{fig:case-spatial} shows the estimated contrast surface and the
+corresponding map of pointwise 95\% interval widths. \todo{Describe the
+spatial pattern: regions where the contrast is largest in magnitude, and
+whether these align with the ecological zones of
+Figure~\ref{fig:case-discrete}.}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=0.9\textwidth]{figures/case_spatial}
+\caption{Case study. Spatial effect modification: locally smoothed estimate
+of the change in uncomplicated malaria incidence (cases per 100,000 people)
+under a 5\% reduction in deforestation, from the CLMTP DR-Learner with
+latitude and longitude as effect modifiers and a kernel-weighted local
+smoother as the second stage, at bandwidths of 50~km (left) and 100~km
+(right), for the 2023 outcome year with $k=3$ years of history. Blue
+indicates fewer cases under less deforestation. Filled dots mark locations
+where the uniform 95\% band over the map excludes zero; open dots where only
+the pointwise interval does; grey areas have an effective sample size below
+50. Spatially robust (100~km) variance; pooled over 40 multiple
+imputations.}
+\label{fig:case-spatial}
+\end{figure}
+
+\subsection{Interpretation}
+
+\todo{Placeholder, to be rewritten once the results are final. Summarize the
+substantive conclusion; discuss the time scale of the hypothesized
+deforestation--malaria relationship relative to the annual scale analysed
+here; note that transmission is contagious across neighbouring catchments
+and that interference is a natural extension of this framework; note that
+remotely sensed forest loss is measured with error and that misclassification
+of agricultural land-cover change would attenuate estimated effects; and
+point to the companion planetary-health article.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion}\label{sec:discussion}
+
+To our knowledge, no prior work has provided a toolkit for investigating
+effect modification in the longitudinal causal inference setting. We have
+provided one based on LMTPs, which encompass a wide array of realistic
+interventions whose effect modifiers analysts can now study. For finitely
+many subgroups, the one-step and targeted estimators are asymptotically
+efficient and admit simultaneous inference; for general modifiers, the CLMTP
+DR-Learner is oracle equivalent to the regression that would be obtained were
+the nuisance functions known; and projections onto working marginal
+structural models provide interpretable summaries with root-$n$ inference.
+The framework allows investigators to use machine learning for nuisance
+estimation while quantifying uncertainty rigorously.
+
+This framework does have limitations. The nuisance functions must be learned at
+rates whose products are sufficiently fast: $o_p(n^{-1/4})$ for each suffices
+for root-$n$ inference on the finite-dimensional parameters, and a future
+extension could develop sequentially multiply robust estimators of CLMTP
+effects whose remainders are of higher order. The DR-Learner delivers estimates of conditional effects but not
+rankings of candidate effect modifiers, making measures of relative effect
+modification in the longitudinal setting a natural next step. In future work we plan to extend the methods to account
+for interference, in particular contagion, in which time-varying outcomes of
+one unit may affect the time-varying outcomes of others.
+
+Statistics for public health is advancing rapidly, with new machine learning
+algorithms emerging continually. The CLMTP framework offers a principled
+paradigm for the investigation of effect heterogeneity in longitudinal causal
+inference, to support epidemiologists, biomedical researchers, policy
+analysts, and others in identifying strategies that improve human wellbeing.
+
+\backmatter
+
+\section*{Acknowledgements}
+\todo{Funding, computing resources, data providers.}
+
+\section*{Supporting Information}
+Web Appendices A--F referenced in Sections~\ref{sec:setup}--%
+\ref{sec:application}, containing proofs of all results and additional
+simulation results, are available with this paper at the Biometrics website
+on Oxford Academic. Software implementing the methods is available in the
+R package \texttt{modulatR} at \todo{URL}.
+
+\section*{Data Availability Statement}
+The facility-level malaria case counts were provided by the Madagascar
+Ministry of Public Health through its national health information system and
+cannot be shared publicly by the authors; requests should be directed to the
+Ministry \todo{confirm the exact data custodian and access procedure}. The
+annual forest-loss maps follow the method of \citet{vieilledent2018combining}
+and are publicly available \todo{repository link}; baseline forest cover is
+derived from the Global Forest Change product \citep{hansen2013high};
+climate covariates are from ERA5 \citep{hersbach2020era5}, available from the
+Copernicus Climate Data Store; and ecological zones are the RESOLVE
+ecoregions \citep{dinerstein2017ecoregion}. Code to reproduce the simulations
+and the analysis, together with the derived catchment-level covariates that
+can be redistributed, is available at \todo{repository URL}.
+
+\bibliography{refs_clmtp}
+
+\label{lastpage}
 
 \end{document}

@@ -34,3 +34,22 @@
 *-blx.aux
 *-blx.bib
 *.run.xml
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.thm
+*.fff
+*.ttt
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+
+### Figure PNGs and similar: everything in figures
+figures/

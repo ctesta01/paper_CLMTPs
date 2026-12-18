@@ -1,93 +1,336 @@
-% NOTE: uncomment if using arXiv format, comment block below otherwise
-\documentclass[11pt]{article}
+% =============================================================================
+% Web Appendices (Supporting Information) for
+% "Efficient estimation of the conditional effects of longitudinal modified
+%  treatment policies" -- Biometrics
+%
+% Compile this file separately; the main paper cross-references it via
+% zref-xr (\zexternaldocument*[supp:]{sm}) when sm.aux is present.
+% =============================================================================
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}\doublespacing
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{natbib}
+% self-contained on purpose: does not input _preamble.tex (see paper.tex)
+\IfFileExists{dsfont.sty}{\usepackage{dsfont}}{\providecommand{\mathds}[1]{\mathbb{##1}}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\d}{\mathsf{d}}
+\newcommand{\Pn}{\mathbb{P}_n}
+\newcommand{\ind}{\mathds{1}}
+\usepackage{xcolor}
+\usepackage{graphicx}
+% ---- red editorial notes: set \showtodosfalse to render a clean copy ----
+\newif\ifshowtodos
+\showtodosfalse
+\newcommand{\todo}[1]{\ifshowtodos\textcolor{red}{[#1]}\fi}
 
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}\newtheorem{remark}{Remark}
 
-% % NOTE: uncomment if using Biometrika format, comment block below otherwise
-% %% FIX INCOMPATIBILITY OF BIOMETRIKA CLASS WITH LATEX KERNEL
-% %% https://tex.stackexchange.com/questions/575327/extra-endgroup-when-using-the-biometrika-template
-% %% save the original kernel definitions
-% \let\latexarabic\arabic
-% \let\latexdocument\document
-% \let\latexenddocument\enddocument
-% %%% fix for bad usage of ntheorem
-% \RequirePackage[thmmarks]{ntheorem}
-% \makeatletter
-% \renewtheoremstyle{plain}
-%   {\item[\hskip\labelsep \theorem@headerfont ##1\ \textup{##2}\theorem@separator]}
-%   {\item[\hskip\labelsep \theorem@headerfont ##1\ \textup{##2}\ (##3)\theorem@separator]}
-% \makeatother
-% \documentclass[lineno]{biometrika}
+% Web Appendix numbering: Web Appendix A, Web Table 1, Web Figure 1
+\renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\thesubsection}{\Alph{section}.\arabic{subsection}}
+\renewcommand{\theequation}{\Alph{section}.\arabic{equation}}
+\renewcommand{\thetable}{\arabic{table}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\tablename}{Web Table}
+\renewcommand{\figurename}{Web Figure}
+\newcommand{\webappendix}[1]{\setcounter{equation}{0}\section{#1}}
 
-
-% load various specifications
-\include{_preamble}
-\zexternaldocument*[main:]{paper}
-\title{\textit{Supplementary Materials for}\\ \titlepaper}
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% prefix an "S" to most types of equations, figures, tables %%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\makeatletter
-\renewcommand*{\thesection}{S\arabic{section}}
-\renewcommand*{\thesubsection}{S\arabic{section}.\arabic{subsection}}
-\renewcommand{\theequation}{S\arabic{equation}}
-\renewcommand{\thefigure}{S\arabic{figure}}
-\renewcommand{\thealgocf}{S\arabic{algocf}}
-%\renewcommand{\thelemma}{S\arabic{lemma}}
-%\renewcommand{\thetheorem}{S\arabic{theorem}}
-\renewcommand{\bibnumfmt}[1]{[S#1]}
-\renewcommand{\citenumfont}[1]{S#1}
-\makeatother
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-\makeatletter
-% FOR BIOMETRIKA
-\@ifclassloaded{biometrika}{%
-  % set list of authors
-  \authorlist
-
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-  %% set/reset counters for most environment types %%
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-  \setcounter{equation}{0}
-  \setcounter{figure}{0}
-  \setcounter{table}{0}
-  \setcounter{page}{1}
-  %% NOTE: HAVE TO MANUALLY INCREMENT BASED ON EXTERNAL DOCUMENT
-  \setcounter{lemma}{3}
-  \setcounter{theorem}{2}
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-}{%
-%% FOR ARXIV
-  \author{\authorlist}
-  \date{\today}
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-  %% set/reset counters for most environment types %%
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-  \setcounter{equation}{0}
-  \setcounter{figure}{0}
-  \setcounter{table}{0}
-  \setcounter{page}{1}
-  \setcounter{lemma}{\getrefnumber{main:finallemma}}
-  \addtocounter{lemma}{-1}
-  \setcounter{theorem}{\getrefnumber{main:finalthm}}
-  \addtocounter{theorem}{-1}
-  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-}
-\makeatother
+\title{Web-based Supporting Materials for ``Efficient estimation of the
+  conditional effects of longitudinal modified treatment policies''}
+\author{Christian Testa, Giacomo De Nicola, Tinashe Tapera, Rajarshi
+  Mukherjee, Christopher D.\ Golden, and Nima S.\ Hejazi}
+\date{}
 
 \begin{document}
 \maketitle
 
+Throughout, numbered Assumptions, Propositions, Theorems, Remarks, and
+Algorithms refer to the main text; results proved here are restated for
+convenience. \todo{Cross-references to the main text (e.g.\ Assumption 1--5)
+are hard-coded below; replace with \texttt{\textbackslash zref} links if
+\texttt{\_preamble.tex} sets up \texttt{zref-xr} in both directions.}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\webappendix{Identification}\label{app:identification}
 
-% \citet{mises1947asymptotic} had a very useful expansion technique.
+\subsection{Post-policy treatment densities}
 
-% TODO: fill in the supplement
-To be filled in
+Under Assumption 4 (regularity of the policy map), the post-policy treatment
+density is the law of $A_t^{\d} = d_t(A_t,H_t)$ conditional on $H_t$. For
+continuous treatments, in the one-to-one case,
+\[
+  g_t^{\d}(a_t\mid h_t) = g_t\{d_t^{-1}(a_t,h_t)\mid h_t\}
+  \left|\frac{\partial}{\partial a_t}d_t^{-1}(a_t,h_t)\right|,
+\]
+and for piecewise invertible maps the density is the sum of the corresponding
+piecewise inverse contributions. For discrete treatments,
+\[
+  g_t^{\d}(a_t\mid h_t) = \sum_{a'_t:\,d_t(a'_t,h_t)=a_t} g_t(a'_t\mid h_t).
+\]
+Assumption 3 (LMTP support) ensures $g_t(a_t\mid h_t)>0$ whenever
+$g_t^{\d}(a_t\mid h_t)>0$, so that $r_t^{\d} = g_t^{\d}/g_t$ is well defined.
+
+\subsection{Proof of Proposition 1}
+
+\emph{Iterated conditional mean representation.} The first equality,
+$\theta_{\d}(v) = \E_P\{m_0^{\d}(A_0^{\d},L_0)\mid V=v\}$, follows by repeated
+application of the law of iterated expectations. At the final time point,
+$m_T^{\d}(a_T,h_T) = \E_P(Y\mid A_T=a_T,H_T=h_T)$ is the
+conditional mean of the outcome given the final treatment and history. At
+time $T-1$, the regression
+\[
+  m_{T-1}^{\d}(a_{T-1},h_{T-1}) = \E_P\{m_{T}^{\d}(A_T^{\d},
+  H_T)\mid A_{T-1}=a_{T-1},H_{T-1}=h_{T-1}\}
+\]
+integrates the final outcome regression over the conditional law of the next
+covariate and treatment, with the next treatment evaluated under the modified
+policy. Repeating this argument backward through $t=T-2,\ldots,0$ gives the
+$g$-formula mean under $P^{\d}$, whose causal interpretation as
+$\E\{Y(\d)\mid L_0\}$ follows from Assumptions 1--4 exactly as in Theorem 1
+of \citet{diazNonparametricCausalEffects2023}, applied conditionally on
+$L_0$. Conditioning on $V=v$, which is a function of $L_0$, gives the
+result. The contrast result follows by applying the same argument to each
+policy and taking the difference.
+
+\emph{Pseudo-outcome representation.} It remains to show that the weighted
+residual terms in $\varphi_{\d}(O;\eta^{\d})$ have conditional mean zero
+given $V$. Fix $s\in\{0,\ldots,T-1\}$. Since $\omega_s^{\d}(O)$ is
+measurable with respect to $(A_s,H_s)$, and since $V\subseteq L_0\subseteq
+H_s$, iterated expectation gives
+\[
+  \E_P\{\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\mid V\}
+  = \E_P[\omega_s^{\d}(O)\,\E_P\{\Delta_s^{\d}(O;\eta^{\d})\mid A_s,H_s\}
+  \mid V].
+\]
+By the definition of $m_s^{\d}$,
+$\E_P\{m_{s+1}^{\d}(A_{s+1}^{\d},H_{s+1})\mid A_s,H_s\} = m_s^{\d}(A_s,H_s)$,
+so $\E_P\{\Delta_s^{\d}(O;\eta^{\d})\mid A_s,H_s\} = 0$ and therefore
+$\E_P\{\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\mid V\} = 0$. For the
+terminal term, $\E_P\{Y - m_T^{\d}(A_T,H_T)\mid A_T,H_T\} = 0$
+by the definition of $m_T^{\d}$, and the same iterated-expectation argument
+gives $\E_P\{\omega_T^{\d}(O)\Delta_T^{\d}(O;\eta^{\d})\mid V\} = 0$.
+Thus all weighted residual terms have conditional mean zero given $V$, and
+\[
+  \E_P\{\varphi_{\d}(O;\eta^{\d})\mid V=v\} =
+  \E_P\{m_0^{\d}(A_0^{\d},L_0)\mid V=v\} = \theta_{\d}(v).
+\]
+The contrast result follows by linearity of conditional expectation.
+\hfill$\square$
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\bibliography{refs}
+\webappendix{Subgroup estimators}\label{app:subgroup}
+
+\subsection{Efficient influence function of the subgroup parameter}
+
+Write $\theta_{\d}(v) = \Psi_v(P) = \E_P\{\ind(V=v)\theta_{\d,P}(V)\}/
+P(V=v)$ where $\theta_{\d,P}(V) = \E_P\{\varphi_{\d}(O;\eta_P^{\d})\mid V\}$.
+The functional $P\mapsto\E_P\{\ind(V=v)\theta_{\d,P}(V)\}$ is the LMTP mean
+of the outcome $\ind(V=v)Y$ under $P^{\d}$, since $V$ is baseline and the
+policy does not act on it; its efficient influence function in the
+nonparametric model is therefore $\ind(V=v)\varphi_{\d}(O;\eta^{\d}) -
+\E\{\ind(V=v)\varphi_{\d}(O;\eta^{\d})\}$ by Theorem 2 of
+\citet{diazNonparametricCausalEffects2023} applied to the outcome
+$\ind(V=v)Y$. The denominator $P(V=v)$ has influence function $\ind(V=v) -
+p_v$. The delta method for the ratio yields
+\[
+  D_{\d,v}(O) = \frac{\ind(V=v)}{p_v}\{\varphi_{\d}(O;\eta^{\d}) -
+  \theta_{\d}(v)\},
+\]
+which is equation (4) of the main text. \todo{Check the equation number
+after compiling the main text.} \hfill$\square$
+
+\subsection{Proof of Theorem 1}
+
+We give the argument for a single policy and for the targeted estimator; the
+one-step estimator is handled identically with the estimating-equation term
+identically zero, and the contrast result follows by linearity.
+
+Let $R_{\d,n}(v) = \E_{P_0}\{\widehat D_{\d,v}(O)\} +
+\{\widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v)\}$ denote the
+second-order remainder, where the expectation is over $O$ with the
+cross-fitted nuisance estimates held fixed. By the definition of the subgroup
+parameter and the efficient influence function,
+\[
+  \widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v)
+  = (\Pn-P_0)D_{\d,v} + \Pn\widehat D_{\d,v} + R_{\d,n}(v) + o_p(n^{-1/2}).
+\]
+The empirical estimating equation term $\Pn\widehat D_{\d,v}$ is
+$o_p(n^{-1/2})$ by the targeting step: the fluctuation at each time $s$
+solves the score equation $\Pn\{\widehat H_{s,v}^{\d}(O)\widehat
+\Delta_{s}^{\d,*}\} = 0$ for every $v$ simultaneously, and the backward
+recursion ensures the plug-in term matches. The cross-fitting construction
+removes the need for Donsker restrictions on the estimated nuisance functions
+and allows the leading empirical process term to be evaluated at the fixed
+true influence function; the difference $(\Pn - P_0)(\widehat D_{\d,v} -
+D_{\d,v})$ is $o_p(n^{-1/2})$ by condition (v) of Assumption 6 and the
+standard cross-fitting argument \citep{kennedyOptimalDoublyRobust2023a}.
+
+For the remainder, write $R_{\d,n}(v) = b^{\d}(v;\widehat\eta^*)$, where
+$\widehat\eta^*$ denotes the targeted nuisance estimates; by
+Proposition 2 and the Cauchy--Schwarz bound (main text equation
+\todo{(product-rate)}), $|R_{\d,n}(v)| \lesssim \sum_s\|\widehat r_s^{\d} -
+r_s^{\d}\|_{2,v}\|\widehat m_s^{\d,*} - m_s^{\d}\|_{2,v} = o_p(n^{-1/2})$
+under condition (vi), since the fluctuation changes $\widehat m_s^{\d}$ by an
+$O_p(n^{-1/2})$ perturbation in $\|\cdot\|_{2,v}$. Thus
+$\widehat\theta_{\d,\mathrm{tmle}}(v) - \theta_{\d}(v) = \Pn D_{\d,v} +
+o_p(n^{-1/2})$. The multivariate central limit theorem gives the joint normal
+limit over $v\in\mathcal V$, and efficiency follows because $D_{\d,v}$ is the
+efficient influence function. Consistency of $\widehat\Sigma_\tau$ follows
+from condition (v) and the law of large numbers. \hfill$\square$
+
+\subsection{Proof of Proposition 2 (product form of the remainder)}
+
+The argument telescopes the sum defining $\varphi_{\d}$ one time point at a
+time, using at each $s$ the intervention-density identity
+$\E\{f(A_s^{\d},H_s)\mid H_s\} = \E\{r_s^{\d}(A_s,H_s)f(A_s,H_s)\mid H_s\}$,
+which holds for any bounded $f$ by Assumption 4 and the definition of
+$r_s^{\d}$. Conditioning throughout on $V\subseteq H_s$ is permitted. Note
+that the cumulative weight multiplying the $s$-th product is the
+\emph{estimated} weight $\widehat\omega_{s-1}^{\d}$, not its population
+counterpart. \todo{Write out the telescoping argument in full.}
+\hfill$\square$
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\webappendix{The CLMTP DR-Learner}\label{app:drlearner}
+
+\subsection{Stability of linear smoothers for the longitudinal pseudo-outcome}
+
+\todo{Restate Theorem 1 of Kennedy (2023, EJS) for linear smoothers and
+verify its conditions for $\widehat\varphi_\tau$: the pseudo-outcome is
+bounded under Assumption 6(iii), and conditional on $D^n$ the error
+$e_{D^n}(O) = \widehat\varphi_\tau(O) - \varphi_\tau(O;\eta_0) - b_{\mathrm{dr}}(V;D^n)$
+has conditional mean zero given $V$ and bounded conditional variance.}
+
+\subsection{Proof of Theorem 2}
+
+Conditional on the nuisance training sample, decompose the estimated
+pseudo-outcome as
+\[
+  \widehat\varphi_\tau(O) = \varphi_\tau(O;\eta_0) + b_{\mathrm{dr}}(V;D^n) + e_{D^n}(O),
+  \qquad \E_{P_0}\{e_{D^n}(O)\mid D^n,V\} = 0.
+\]
+Applying the second-stage regression estimator gives
+$\widehat\tau_{\mathrm{dr}}(v) = \widehat{\E}_n[\varphi_\tau(O;\eta_0) +
+b_{\mathrm{dr}}(V;D^n) + e_{D^n}(O)\mid V=v]$. By Assumption 7 (second-stage stability),
+\[
+  \widehat\tau_{\mathrm{dr}}(v) - \widehat{\E}_n[\varphi_\tau(O;\eta_0)\mid
+  V=v] = \widehat{\E}_n[b_{\mathrm{dr}}(V;D^n)\mid V=v] + o_p\{R_n^\star(v)\}.
+\]
+Since $\widetilde\tau(v) = \widehat{\E}_n[\varphi_\tau(O;\eta_0)\mid V=v]$,
+the first equation of the theorem follows. Adding and subtracting $\tau(v)$
+gives the second equation. The oracle equivalence claim follows if the
+smoothed conditional bias is negligible relative to the oracle regression
+error. Finally, $b_{\mathrm{dr}}(V;D^n) = b^{\d_1}(V;\widehat\eta) - b^{\d_0}(V;\widehat
+\eta)$, so Proposition 2 and the Cauchy--Schwarz bound give the sufficient
+product-rate condition and the multiple robustness statement.
+\hfill$\square$
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\webappendix{Working-model projections}\label{app:msm}
+
+\subsection{Proof of Proposition 3}
+
+The parameter solves the moment equation $\E\,U(O;\beta) = 0$ with
+$U(O;\beta) = h(V)\mathrm{b}(V)\{\varphi_{\d}(O;\eta_0^{\d}) - \mathrm{b}(V)^\top\beta\}$. The
+functional $P\mapsto\E_P\{h(V)\mathrm{b}(V)\theta_{\d,P}(V)\}$ has efficient influence
+function $h(V)\mathrm{b}(V)\varphi_{\d}(O;\eta_0^{\d})$ minus its mean, since
+$\varphi_{\d}$ is the uncentered efficient influence function for the LMTP
+mean and $h\,\mathrm{b}$ is a fixed baseline-measurable weight (the argument of Web
+Appendix B.1 with $\ind(V=v)$ replaced by $h(V)\mathrm{b}(V)$); the contribution of
+the marginal law of $V$ through $M$ is absorbed by centering at
+$\mathrm{b}(V)^\top\beta_{\d}$, which renders $D_{\beta,\d}$ mean zero by the normal
+equations. The delta method for estimating equations, with derivative matrix
+$\partial_\beta\E\,U = -M$, gives the stated form. \hfill$\square$
+
+\subsection{Proof of Theorem 3}
+
+Writing $\widehat\beta_{\d} - \beta_{\d} = \widehat M^{-1}\Pn\,h\,b\,
+(\widehat\varphi_{\d} - b^\top\beta_{\d})$ and decomposing
+$\widehat\varphi_{\d} = \varphi_{\d}(O;\eta_0^{\d}) + b^{\d}(V;D^n) +
+e_{D^n}(O)$ as in the proof of Theorem 2, the term involving
+$\varphi_{\d}(O;\eta_0^{\d})$ yields the influence-function expansion, the
+conditionally mean-zero term $e_{D^n}$ contributes $o_p(n^{-1/2})$ by
+cross-fitting, and the bias term is bounded by $\|h\,\mathrm{b}\|_\infty\,
+\E|b^{\d}(V;D^n)|$, which is $o_p(n^{-1/2})$ under the product-rate condition
+by Proposition 2 and the Cauchy--Schwarz inequality; $\widehat M\to M$ in
+probability completes the argument. \hfill$\square$
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\webappendix{Additional simulation results}\label{app:sims}
+
+Web Figure~\ref{fig:web-joint-coverage} compares, for the simultaneous
+inference of Algorithm~2, the joint (familywise) coverage over six subgroups
+(four ecological zones and two overlapping groups) of unadjusted 95\%
+intervals, Bonferroni-adjusted intervals, and the max-$|Z|$ intervals with
+generalized linear model and super learner nuisance estimates, across sample
+sizes and data-generating processes. With a mean off-diagonal correlation of
+0.22 among the subgroup estimates, the max-$|Z|$ critical value (2.61) is
+only 1.1\% smaller than the Bonferroni value (2.64), so the two adjusted
+intervals perform similarly and both attain nominal joint coverage, while the
+unadjusted intervals fall well short.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{figures/sim1_joint_coverage}
+\caption{Simulation study 1. Joint coverage of 95\% intervals over six
+subgroups by sample size (log scale) and data-generating process, for
+unadjusted intervals (circles), Bonferroni-adjusted intervals (triangles),
+and the max-$|Z|$ simultaneous intervals of Algorithm~2 with generalized
+linear model (open squares) and super learner (filled squares) nuisance
+estimates; the dashed line marks the nominal 95\% level and error bars are
+Monte Carlo intervals.}
+\label{fig:web-joint-coverage}
+\end{figure}
+
+\todo{Full factorial results of Simulation study 1 (all subgroups, all
+configurations), diagnostics of the estimated density ratios (effective
+sample sizes), and additional DR-Learner configurations.}
+
+\begin{table}[htbp]
+\caption{Simulation study 1, all subgroups and configurations.}
+\begin{center}
+\begin{tabular}{lllrrrrr}
+\hline
+Configuration & $n$ & Method & Subgroup & Bias & Coverage & MSE & Joint coverage \\
+\hline
+\multicolumn{8}{c}{$\cdots$}\\[1.5em]
+\multicolumn{8}{c}{$\cdots$}\\[1.5em]
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\webappendix{Data sources and covariates}\label{app:data}
+
+\todo{Table of every covariate used in the case study, with its geographic
+level, source (facility-level malaria case counts from the Ministry of Public
+Health's health information system; forest loss following Vieilledent et al.
+(2018); baseline forest cover from the Global Forest Change product; ERA5
+climate variables; RESOLVE ecoregions; WorldPop population), the years
+available, and the handling of missing values (multiple imputation of
+pre-outcome values; censoring of missing outcome-year values), per the
+statistical analysis plan.}
+
+\begin{table}[htbp]
+\caption{Case study. Covariates, geographic level, data source, and years.}
+\begin{center}
+\begin{tabular}{llll}
+\hline
+Variable & Role & Source & Years \\
+\hline
+\multicolumn{4}{c}{$\cdots$}\\[1.5em]
+\multicolumn{4}{c}{$\cdots$}\\[1.5em]
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\bibliographystyle{apalike}
+\bibliography{refs_clmtp}
+
 \end{document}
