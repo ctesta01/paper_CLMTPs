@@ -78,6 +78,7 @@
 \newcommand{\ind}{\mathds{1}}
 \usepackage{xcolor}
 \usepackage{graphicx}
+\usepackage{url}
 % ---- red editorial notes: set \showtodosfalse to render a clean copy ----
 \newif\ifshowtodos
 \showtodosfalse
@@ -149,7 +150,7 @@ root-$n$ inference. We report on simulation
 studies to assess the performance of our proposed methods and
 apply the methods to estimate how hypothetical deforestation policies would
 have affected annual malaria incidence at 2,773 health facilities in
-Madagascar in 2022--2024, with effect heterogeneity by ecological zone,
+Madagascar in 2024, with effect heterogeneity by ecological zone,
 baseline forest cover, and location.
 \end{abstract}
 
@@ -239,26 +240,26 @@ and additional details are presented in the Web Appendices.
 \subsection{Observed data and longitudinal modified treatment policies}
 \label{subsec:observed-data}
 
-Let $O = (L_0, A_0, L_1, A_1, \ldots, L_T, A_T, Y)$ denote the observed
-data for a randomly sampled unit, where $L_0$ denotes baseline covariates,
-$A_t$ the treatment or exposure at time $t=0,\ldots,T$, and $L_t$ the
+Let $O = (L_1, A_1, L_2, A_2, \ldots, L_T, A_T, Y)$ denote the observed
+data for a randomly sampled unit, where $L_1$ denotes baseline covariates,
+$A_t$ the treatment or exposure at time $t=1,\ldots,T$, and $L_t$ the
 covariates measured at time $t$ before the treatment $A_t$ occurs, with
 $L_{T+1} \equiv Y$. Throughout, $T$ denotes the final exposure time point.
 Write
-$\overline L_t = (L_0,\ldots,L_t)$, $\overline A_t = (A_0,\ldots,A_t)$, and
+$\overline L_t = (L_1,\ldots,L_t)$, $\overline A_t = (A_1,\ldots,A_t)$, and
 let $H_t = (\overline L_t,\overline A_{t-1})$ be the history available
-immediately before treatment at time $t$, with $H_0=L_0$. We assume
+immediately before treatment at time $t$, with $H_1=L_1$. We assume
 $O_1,\ldots,O_n$ are independent and identically distributed according to an
 unknown law $P$ with density
 \[
-  p(o) = q_0(l_0) \prod_{t=0}^{T} g_t(a_t \mid h_t)\,
+  p(o) = q_1(l_1) \prod_{t=1}^{T} g_t(a_t \mid h_t)\,
   q_{t+1}(l_{t+1} \mid h_t,a_t),
 \]
 where $g_t(a_t\mid h_t) = p(A_t=a_t\mid H_t=h_t)$ is the conditional density
 or mass function of treatment at time $t$ and $q_{t+1}(l_{t+1}\mid h_t,a_t) =
 p(L_{t+1}=l_{t+1}\mid H_t=h_t,A_t=a_t)$ is the conditional law of the next
-covariate (or of the outcome when $t=T$). We write $q = (q_0,\ldots,
-q_{T+1})$ and $g = (g_0,\ldots,g_T)$ so that $p = qg$, in the style of \citet{rotnitzkyMultiplyRobustEstimation2017}.
+covariate (or of the outcome when $t=T$). We write $q = (q_1,\ldots,
+q_{T+1})$ and $g = (g_1,\ldots,g_T)$ so that $p = qg$, in the style of \citet{rotnitzkyMultiplyRobustEstimation2017}.
 
 A longitudinal modified treatment policy is a sequence $\d = (d_0,\ldots,
 d_T)$ of known functions. At time $t$, $d_t$ takes the observed treatment and
@@ -281,8 +282,8 @@ units that experienced \textit{re}forestation are unchanged.
 
 In the longitudinal setting the counterfactual history under the
 policy is defined recursively. Letting $H_t^{\d} =
-(\overline L_t, A_0^{\d},\ldots,A_{t-1}^{\d})$, we have $A_0^{\d} =
-d_0(A_0,L_0)$ and, for $t\geq 1$, $A_t^{\d} = d_t\{A_t(\overline
+(\overline L_t, A_1^{\d},\ldots,A_{t-1}^{\d})$, we have $A_1^{\d} =
+d_1(A_1,L_1)$ and, for $t\geq 2$, $A_t^{\d} = d_t\{A_t(\overline
 A_{t-1}^{\d}),H_t^{\d}\}$, where $A_t(\overline A_{t-1}^{\d})$ is the
 treatment that would have been observed at time $t$ had treatment through
 $t-1$ followed $\d$. Let $g_t^{\d}(a_t\mid h_t)$ denote the conditional law of
@@ -291,7 +292,7 @@ discrete treatments, and the change of variables formula for densities
 applied for continuous treatments. The post-policy distribution $P^{\d}$
 therefore has density
 \[
-  p^{\d}(o) = q_0(l_0) \prod_{t=0}^{T} g_t^{\d}(a_t\mid h_t)\,
+  p^{\d}(o) = q_1(l_1) \prod_{t=1}^{T} g_t^{\d}(a_t\mid h_t)\,
     q_{t+1}(l_{t+1}\mid h_t,a_t).
 \]
 The intervention replaces the treatment process $g$ with $g^{\d}$ while
@@ -302,7 +303,7 @@ the role of inverse probability weights.
 
 \subsection{Conditional LMTP means and contrasts}\label{subsec:targets}
 
-Let $V\subseteq L_0$ denote baseline covariates with respect to which effect
+Let $V\subseteq L_1$ denote baseline covariates with respect to which effect
 heterogeneity is of interest, such as a discrete subgroup indicator, a vector
 of baseline features, or a summary measure of baseline features. Because
 $V$ is measured before treatment, its distribution is not changed by the
@@ -326,7 +327,7 @@ flexible estimation of conditional effect functions.
 
 As in \citet{diazNonparametricCausalEffects2023}, we state the causal model
 as a nonparametric structural equation model:
-$L_0 = f_{L_0}(U_{L_0})$ and, for $t=0,\ldots,T$, $A_t = f_{A_t}(H_t,
+$L_1 = f_{L_1}(U_{L_1})$ and, for $t=1,\ldots,T$, $A_t = f_{A_t}(H_t,
 U_{A_t})$ and $L_{t+1} = f_{L_{t+1}}(H_t,A_t,U_{L_{t+1}})$, with $L_{T+1}
 = Y$. Let $\underline U_{L,t+1} = (U_{L_{t+1}},\ldots,U_{L_{T+1}})$ and
 $\underline U_{A,t+1} = (U_{A_{t+1}},\ldots,U_{A_T})$. Counterfactual outcomes under a specific treatment history,
@@ -339,7 +340,7 @@ $Y = Y(\overline A_T)$.
 \end{assumption}
 
 \begin{assumption}[Strong sequential randomization]\label{assump:seq-randomization}
-For each $t=0,\ldots,T$,
+For each $t=1,\ldots,T$,
 \[
   U_{A_t} \independent (\underline U_{L,t+1}, \underline U_{A,t+1}) \mid H_t.
 \]
@@ -377,7 +378,7 @@ change-of-variables and pushforward formulas in Web Appendix~A.
 Identification proceeds through the iterated conditional mean form of the
 $g$-formula, extending Theorem 1 of \citet{diazNonparametricCausalEffects2023}.
 Define the final outcome regression $m_{T}^{\d}(a_T,h_T) = \E(Y\mid
-A_T=a_T,H_T=h_T)$ and, recursively for $t=T-1,\ldots,0$,
+A_T=a_T,H_T=h_T)$ and, recursively for $t=T-1,\ldots,1$,
 \begin{equation}\label{eqn:seqreg}
   m_t^{\d}(a_t,h_t) = \E\{m_{t+1}^{\d}(A_{t+1}^{\d},H_{t+1}) \mid
   A_t=a_t,H_t=h_t\},
@@ -386,18 +387,18 @@ where $A_{t+1}^{\d} = d_{t+1}(A_{t+1},H_{t+1})$ is evaluated at the observed
 history. The superscript $\d$ on terms like $m_t^{\d}$ is intended to remind
 the reader throughout that the nuisance functions (and their estimated
 counterparts) depend on the counterfactual policy being studied. We collect
-the nuisance functions into $\eta^{\d} = (m_0^{\d},\ldots,
-m_T^{\d}, r_0^{\d},\ldots,r_T^{\d})$, define the cumulative product density
-ratios $\omega_s^{\d}(O) = \prod_{k=0}^{s} r_k^{\d}(A_k,H_k)$, and define
+the nuisance functions into $\eta^{\d} = (m_1^{\d},\ldots,
+m_T^{\d}, r_1^{\d},\ldots,r_T^{\d})$, define the cumulative product density
+ratios $\omega_s^{\d}(O) = \prod_{k=1}^{s} r_k^{\d}(A_k,H_k)$, and define
 sequential residuals $\Delta_s^{\d}(O;\eta^{\d}) =
 m_{s+1}^{\d}(A_{s+1}^{\d},H_{s+1}) - m_s^{\d}(A_s,H_s)$ for $s<T$ and
 $\Delta_T^{\d}(O;\eta^{\d}) = Y - m_T^{\d}(A_T,H_T)$. The
 uncentered influence function pseudo-outcome is
 \begin{equation}\label{eqn:pseudo}
-  \varphi_{\d}(O;\eta^{\d}) = m_0^{\d}(A_0^{\d},L_0) + \sum_{s=0}^{T}
+  \varphi_{\d}(O;\eta^{\d}) = m_1^{\d}(A_1^{\d},L_1) + \sum_{s=1}^{T}
   \omega_s^{\d}(O)\,\Delta_s^{\d}(O;\eta^{\d}),
 \end{equation}
-i.e., the plug-in estimator $m_0^{\d}$ plus a sum of weighted sequential
+i.e., the plug-in estimator $m_1^{\d}$ plus a sum of weighted sequential
 regression residuals. At the true nuisance
 functions, $\varphi_{\d}(O;\eta^{\d}) - \psi_{\d}$ is the efficient influence
 function of the marginal LMTP mean $\psi_{\d}$ in the nonparametric model
@@ -409,7 +410,7 @@ the pseudo-outcome regression $m_s^{\d}$.
 \begin{proposition}[Identification of CLMTP parameters]\label{prop:identification}
 Under Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v},
 \[
-  \theta_{\d}(v) = \E_P\{m_0^{\d}(A_0^{\d},L_0) \mid V=v\}
+  \theta_{\d}(v) = \E_P\{m_1^{\d}(A_1^{\d},L_1) \mid V=v\}
   = \E_P\{\varphi_{\d}(O;\eta^{\d}) \mid V=v\}.
 \]
 Consequently, with $\varphi_\tau(O;\eta) = \varphi_{\d_1}(O;\eta^{\d_1}) -
@@ -417,7 +418,7 @@ Consequently, with $\varphi_\tau(O;\eta) = \varphi_{\d_1}(O;\eta^{\d_1}) -
 \end{proposition}
 
 The first equality is the conditional $g$-formula; the second holds because
-$V\subseteq L_0\subseteq H_s$, so that every weighted residual in
+$V\subseteq L_1\subseteq H_s$, so that every weighted residual in
 \eqref{eqn:pseudo} has conditional mean zero given $V$ (Web Appendix~A).
 The second representation is the key to estimation: it casts the CLMTP
 parameter as the regression of a pseudo-outcome on $V$. We do not regard
@@ -455,7 +456,7 @@ $r_t^{\d}$ on $\mathcal I_{-j}$, for example by the classification trick of
 \citet{diazNonparametricCausalEffects2023}, and denote the cross-fitted
 prediction for unit $i$ by $\widehat r_{t,i}^{\d} = \widehat
 r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, with cumulative product
-$\widehat\omega_{s,i}^{\d} = \prod_{t=0}^{s}\widehat r_{t,i}^{\d}$. Estimate
+$\widehat\omega_{s,i}^{\d} = \prod_{t=1}^{s}\widehat r_{t,i}^{\d}$. Estimate
 the sequential regressions \eqref{eqn:seqreg} backward in time on
 $\mathcal I_{-j}$, regressing the previously estimated next-stage
 pseudo-outcome $\widehat m_{t+1,j}^{\d}(A_{t+1}^{\d},H_{t+1})$ on
@@ -468,8 +469,8 @@ $s<T$ and
 $\widehat\Delta_{T,i}^{\d} = Y_i - \widehat
 m_{T,i}^{\d}(A_{T,i},H_{T,i})$, and the estimated pseudo-outcome is
 \begin{equation}\label{eqn:pseudohat}
-  \widehat\varphi_{\d,i} = \widehat m_{0,i}^{\d}(A_{0,i}^{\d},L_{0,i}) +
-  \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d},
+  \widehat\varphi_{\d,i} = \widehat m_{1,i}^{\d}(A_{1,i}^{\d},L_{1,i}) +
+  \sum_{s=1}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d},
   \qquad
   \widehat\varphi_{\tau,i} = \widehat\varphi_{\d_1,i} -
   \widehat\varphi_{\d_0,i}.
@@ -483,13 +484,13 @@ $\widehat\varphi_{\d_1-\d_0,i}$.
 
 Suppose $V$ is discrete with support $\mathcal V = (v_1,\ldots,v_K)$ and let
 $p_v = \mathbb{P}(V=v)$. By Proposition~\ref{prop:identification}, $\theta_{\d}(v) =
-\E\{\ind(V=v)\,m_0^{\d}(A_0^{\d},L_0)\}/p_v$, and the efficient influence
+\E\{\ind(V=v)\,m_1^{\d}(A_1^{\d},L_1)\}/p_v$, and the efficient influence
 function of $\theta_{\d}(v)$ is
 \begin{equation}\label{eqn:eif-subgroup}
   D_{\d,v}(O) = \frac{\ind(V=v)}{p_v}\{\varphi_{\d}(O;\eta^{\d}) -
   \theta_{\d}(v)\}
-  = \frac{\ind(V=v)}{p_v}\Big[m_0^{\d}(A_0^{\d},L_0) - \theta_{\d}(v) +
-  \sum_{s=0}^{T}\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\Big],
+  = \frac{\ind(V=v)}{p_v}\Big[m_1^{\d}(A_1^{\d},L_1) - \theta_{\d}(v) +
+  \sum_{s=1}^{T}\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\Big],
 \end{equation}
 with $D_{\tau,v} = D_{\d_1,v} - D_{\d_0,v}$ for the contrast (Web
 Appendix~B).
@@ -525,13 +526,13 @@ parameter space, which the one-step estimator does not.
 \label{alg:discrete}
 \begin{algorithmic}[1]
 \Require cross-fitted ratios $\widehat r_{t,j}^{\d}$ and sequential
-  regressions $\widehat m_{t,j}^{\d}$, $t=0,\ldots,T$, $j=1,\ldots,J$, and the
+  regressions $\widehat m_{t,j}^{\d}$, $t=1,\ldots,T$, $j=1,\ldots,J$, and the
   cumulative products $\widehat\omega_{s,i}^{\d}$ of
   Section~\ref{subsec:crossfitting}; subgroup support
   $\mathcal V=(v_1,\ldots,v_K)$; link $g$ with loss $\ell$
 \State $\widehat p_v \gets \Pn\{\ind(V=v)\}$ for $v\in\mathcal V$;\quad
   $\widehat Y_{T+1,i}^{\d,*} \gets Y_i$ for $i=1,\ldots,n$
-\For{$s = T,T-1,\ldots,0$} \Comment{targeting, backward in time}
+\For{$s = T,T-1,\ldots,1$} \Comment{targeting, backward in time}
   \State $\widehat H_s^{\d}(O_i) \gets \big(\ind(V_i=v)\,
     \widehat\omega_{s,i}^{\d}/\widehat p_v\big)_{v\in\mathcal V}\in\R^K$
   \State $\widehat\epsilon_s \gets \arg\min_{\epsilon\in\R^K}
@@ -544,11 +545,11 @@ parameter space, which the one-step estimator does not.
     \widehat m_{s}^{\d,*}(A_{s,i}^{\d},H_{s,i})$ for $i=1,\ldots,n$
 \EndFor
 \State $\widehat\theta_{\d,\mathrm{tmle}}(v) \gets
-  \Pn\{\ind(V=v)\,\widehat m_0^{\d,*}(A_0^{\d},L_0)\}/\widehat p_v$ for
+  \Pn\{\ind(V=v)\,\widehat m_1^{\d,*}(A_1^{\d},L_1)\}/\widehat p_v$ for
   $v\in\mathcal V$ \Comment{targeted plug-in}
 \State $\widehat D_{\d,v}(O_i) \gets \dfrac{\ind(V_i=v)}{\widehat p_v}\Big[
-  \widehat m_0^{\d,*}(A_{0,i}^{\d},L_{0,i}) - \widehat\theta_{\d,\mathrm{tmle}}(v)
-  + \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d,*}\Big]$,
+  \widehat m_1^{\d,*}(A_{1,i}^{\d},L_{1,i}) - \widehat\theta_{\d,\mathrm{tmle}}(v)
+  + \sum_{s=1}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d,*}\Big]$,
   with $\widehat\Delta_{s,i}^{\d,*}$ the residuals of
   Section~\ref{subsec:crossfitting} evaluated at $\widehat m^{\d,*}$
 \Ensure $\{\widehat\theta_{\d,\mathrm{tmle}}(v)\}_{v\in\mathcal V}$ and
@@ -619,7 +620,7 @@ learner $\widehat{\E}_n[\,\cdot\mid V=v]$.
 \label{alg:drlearner}
 \begin{algorithmic}[1]
 \Require data $(O_i)_{i=1}^n$; policies $\d_1,\d_0$; effect modifiers
-  $V\subseteq L_0$; folds $\mathcal I_1,\ldots,\mathcal I_J$; nuisance
+  $V\subseteq L_1$; folds $\mathcal I_1,\ldots,\mathcal I_J$; nuisance
   learners; second-stage linear smoother $\widehat{\E}_n$
 \For{$\d\in\{\d_0,\d_1\}$}
   \State $\{\widehat\varphi_{\d,i}\}_{i=1}^n \gets$ cross-fitted
@@ -721,19 +722,19 @@ second-order remainder of the marginal LMTP estimator.
 
 \begin{proposition}[Product form of the conditional remainder]
 \label{prop:second-order-remainder}
-Let $\widehat\omega_{s-1}^{\d}(O) = \prod_{k=0}^{s-1}\widehat
-r_k^{\d}(A_k,H_k)$ with $\widehat\omega_{-1}^{\d}\equiv 1$. Under
+Let $\widehat\omega_{s-1}^{\d}(O) = \prod_{k=1}^{s-1}\widehat
+r_k^{\d}(A_k,H_k)$ with $\widehat\omega_{0}^{\d}\equiv 1$. Under
 Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v}, and provided the
 estimated ratios and regressions are uniformly bounded,
 \[
-  b^{\d}(v;\widehat\eta) = -\sum_{s=0}^{T}\E_{P_0}\Big[
+  b^{\d}(v;\widehat\eta) = -\sum_{s=1}^{T}\E_{P_0}\Big[
   \widehat\omega_{s-1}^{\d}(O)\{\widehat r_s^{\d}(A_s,H_s) -
   r_s^{\d}(A_s,H_s)\}\{\widehat m_s^{\d}(A_s,H_s) - m_s^{\d}(A_s,H_s)\}
   \,\Big|\, V=v\Big].
 \]
 \end{proposition}
 
-The remainder is a sum of $T+1$ terms, each of which is a product of the
+The remainder is a sum of $T$ terms, each of which is a product of the
 estimation errors of one density ratio and the sequential regression
 estimation errors from the same timepoint, with no cross-time products, and each entering only through its conditional mean
 given $V=v$. The boundedness condition is used for one purpose: the $s$-th
@@ -747,7 +748,7 @@ and $a\lesssim b$ for $a\leq Cb$ with a constant $C$ not depending on $n$,
 the Cauchy--Schwarz inequality gives, when
 $\max_s\sup_o|\widehat\omega_{s-1}^{\d}(o)| = O_p(1)$,
 \begin{equation}\label{eqn:product-rate}
-  |b^{\d}(v;\widehat\eta)| \lesssim \sum_{s=0}^{T}\|\widehat r_s^{\d} -
+  |b^{\d}(v;\widehat\eta)| \lesssim \sum_{s=1}^{T}\|\widehat r_s^{\d} -
   r_s^{\d}\|_{2,v}\,\|\widehat m_s^{\d} - m_s^{\d}\|_{2,v}.
 \end{equation}
 
@@ -762,7 +763,7 @@ $\omega_s^{\d}$ are uniformly bounded or have sufficiently many bounded
 moments, so that the influence function has finite variance and the
 remainder bound \eqref{eqn:product-rate} applies; (iv) the nuisance functions are estimated with cross-fitting; (v) the
 estimated influence functions converge to their limits in $L_2(P_0)$; (vi)
-for each $v\in\mathcal V$ and each $s=0,\ldots,T$,
+for each $v\in\mathcal V$ and each $s=1,\ldots,T$,
 $\|\widehat r_s^{\d}-r_s^{\d}\|_{2,v}\|\widehat m_s^{\d}-m_s^{\d}\|_{2,v} =
 o_p(n^{-1/2})$.
 \end{assumption}
@@ -805,14 +806,14 @@ the remainder vanishes if either $\widehat r_s^{\d}$ or $\widehat m_s^{\d}$ is
 consistent in $\|\cdot\|_{2,v}$. The sequential regressions are, however,
 estimated recursively, so $\widehat m_s^{\d}$ is consistent only when
 $\widehat m_{s+1}^{\d},\ldots,\widehat m_T^{\d}$ are as well. The product
-form therefore yields $(T+2)$-fold robustness in the sense of
+form therefore yields $(T+1)$-fold robustness in the sense of
 \citet{rotnitzkyMultiplyRobustEstimation2017} and \citet{diazNonparametricCausalEffects2023}:
 the conditional bias at $v$ vanishes provided that, for some
-$t\in\{-1,0,\ldots,T\}$, the ratios $\widehat r_0^{\d},\ldots,\widehat
+$t\in\{0,1,\ldots,T\}$, the ratios $\widehat r_1^{\d},\ldots,\widehat
 r_t^{\d}$ and the regressions $\widehat m_{t+1}^{\d},\ldots,\widehat
 m_T^{\d}$ are consistent, with the remaining nuisance estimates merely
 bounded. Consistent estimation of all ratios ($t=T$) or of all sequential
-regressions ($t=-1$) are the two extreme cases. The stronger $2^{T+1}$-fold
+regressions ($t=0$) are the two extreme cases. The stronger $2^{T}$-fold
 robustness would require sequentially doubly robust regressions in place of
 the pseudo-outcome sequential regressions $m_t^{\d}$ in
 equation~\eqref{eqn:seqreg} \citep{diazNonparametricCausalEffects2023},
@@ -863,7 +864,7 @@ particular, by Proposition~\ref{prop:second-order-remainder} and
 \eqref{eqn:product-rate}, oracle equivalence holds whenever the smoothed
 products $\widehat{\E}_n[\sum_s\|\widehat r_s^{\d}-r_s^{\d}\|_{2,V}
 \|\widehat m_s^{\d}-m_s^{\d}\|_{2,V}\mid V=v]$ are $o_p\{R_n^\star(v)\}$ for
-$\d\in\{\d_0,\d_1\}$, and the DR-Learner inherits the $(T+2)$-fold
+$\d\in\{\d_0,\d_1\}$, and the DR-Learner inherits the $(T+1)$-fold
 robustness of Remark~\ref{rem:multiple-robustness}.
 \end{theorem}
 
@@ -876,7 +877,7 @@ consistent.
 \begin{remark}[Restricting the modifier set]\label{rem:subset}
 The DR-Learner of \citet{kennedyOptimalDoublyRobust2023a} regresses on the
 full covariate vector. The results above go through for a subset
-$V\subseteq L_0$: the pseudo-outcome \eqref{eqn:pseudo} is constructed using
+$V\subseteq L_1$: the pseudo-outcome \eqref{eqn:pseudo} is constructed using
 the full history, so confounding adjustment is unaffected, while the second
 stage conditions only on $V$ and the remainder is controlled in the
 $V$-conditional norm.
@@ -899,7 +900,7 @@ D_{\beta,\d_0}$.
 Suppose Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} hold,
 $M$ is nonsingular, $h$ and $\mathrm{b}$ are bounded, the pseudo-outcomes are
 cross-fitted, the cumulative estimated ratios are bounded in probability, and
-$\sum_{s=0}^{T}\|\widehat r_s^{\d}-r_s^{\d}\|_2\|\widehat
+$\sum_{s=1}^{T}\|\widehat r_s^{\d}-r_s^{\d}\|_2\|\widehat
 m_s^{\d}-m_s^{\d}\|_2 = o_p(n^{-1/2})$ in the marginal $L_2(P_0)$ norm. Then
 $\widehat\beta_{\d}-\beta_{\d} = \Pn\{D_{\beta,\d}\} + o_p(n^{-1/2})$, so
 $\sqrt n(\widehat\beta_{\d}-\beta_{\d})\rightsquigarrow N(0,\Sigma_\beta)$ with
@@ -932,8 +933,8 @@ Proofs are in Web Appendix~D.
 We assessed the one-step estimator \eqref{eqn:onestep}, the targeted
 estimator of Algorithm~\ref{alg:discrete}, and the simultaneous inference of
 Algorithm~\ref{alg:simultaneous} under a factorial design crossing (a) two
-and three exposure time points ($T\in\{1,2\}$, matching the $k=2$ and $k=3$
-histories of the case study), (b) a simple and a complex data-generating process,
+and three exposure time points ($T\in\{2,3\}$, matching the two-year primary and three-year sensitivity
+exposure histories of the case study), (b) a simple and a complex data-generating process,
 and (c) simple and complex nuisance estimators (generalized linear models
 versus a super learner that includes correctly specified learners). The LMTPs
 contrasted mirror the case study: $\d_1$ reduces the continuous exposure at
@@ -965,7 +966,7 @@ coverage where marginal intervals do not.}
 \begin{table}[htbp]
 \caption{Simulation study 1. Monte Carlo performance of the one-step and
 targeted subgroup CLMTP estimators for one representative subgroup in the
-three-time-point design ($T=2$), by data-generating process (DGP), nuisance
+three-time-point design ($T=3$), by data-generating process (DGP), nuisance
 estimator, and sample size $n$. Bias and mean squared error (MSE) are
 relative to the true subgroup contrast; coverage is the empirical coverage
 of nominal 95\% marginal confidence intervals. ``Oracle'' uses the true
@@ -982,7 +983,7 @@ nuisance functions.}
 marginal 95\% intervals and of the simultaneous 95\% intervals of
 Algorithm~\ref{alg:simultaneous}, and the rejection rate of the homogeneity
 test under the null (size) and under the alternative (power), in the
-three-time-point design ($T=2$). Size is not reported for the super learner,
+three-time-point design ($T=3$). Size is not reported for the super learner,
 for which the null-effect configuration was not run.}
 \label{tab:sim1-joint}
 \begin{center}
@@ -993,8 +994,8 @@ for which the null-effect configuration was not run.}
 
 \subsection{CLMTP DR-Learner}\label{subsec:sim-drlearner}
 
-We assessed the DR-Learner of Algorithm~\ref{alg:drlearner} with three time
-points and a continuous effect modifier $V$, using \todo{second-stage
+We assessed the DR-Learner of Algorithm~\ref{alg:drlearner} with three exposure time
+points ($T=3$) and a continuous effect modifier $V$, using \todo{second-stage
 learner, e.g.\ a local linear smoother / smoothing spline} and \todo{nuisance
 learners}. Figure~\ref{fig:sim2-drlearner} displays the estimated conditional
 contrast $\widehat\tau_{\mathrm{dr}}(v)$ with pointwise and uniform
@@ -1034,15 +1035,17 @@ direction of effect plausibly depending on ecological context \todo{cite}.
 We studied the effects of annual deforestation on annualized malaria
 incidence rates at 2,773 health facilities, allowing for effect
 heterogeneity by ecological zone, by baseline forest cover, and by spatial
-location. We analysed three outcome years, 2022, 2023, and 2024, separately;
-for each, the exposure history comprises the $k=2$ preceding years of annual
-forest loss and time-varying covariates ($T=1$ in the notation of
-Section~\ref{sec:setup}), and for 2024 we additionally used $k=3$ years of
-history ($T=2$) as a sensitivity analysis. The unit of analysis is
+location. The analysis reported here takes 2024 as the outcome year and the
+two preceding years, 2022 and 2023, as the exposure history ($T=2$ in the
+notation of Section~\ref{sec:setup}), with baseline covariates measured at
+the end of 2021. Analyses of the 2022 and 2023 outcome years with the same
+two-year history, and of the 2024 outcome year with a three-year history
+($T=3$), are reported in Web Appendix~G and lead to the same qualitative
+conclusions. The unit of analysis is
 each health facility's geographic catchment area (healthshed); the exposure
-$A_t$ is annual forest loss in the healthshed in year $t$ of the history
+$A_t$ is annual forest loss in the healthshed in exposure year $t$
 \todo{define units}; the outcome $Y$ is the annualized malaria incidence rate
-in the outcome year; baseline confounders $L_0$ include elevation, spatial
+in 2024; baseline confounders $L_1$ include elevation, spatial
 location (latitude and longitude), ecological zone, and baseline forest cover;
 and time-varying confounders $L_t$ include temperature range, maximum and
 minimum temperature, number of rainy days (exceeding 2mm), and longest wet
@@ -1072,13 +1075,14 @@ gave $\chi^2_{K-1} = $ YY.Y ($p = $ 0.YY).
 \begin{figure}[htbp]
 \centering\includegraphics[width=\textwidth]{figures/case_ecozone}
 \caption{Case study. Estimated change in uncomplicated malaria incidence
-(cases per 100,000 people) in 2023 under policies that reduce deforestation
-in 2021--2022 by 1\% to 5\% in every exposure year, relative to no
+(cases per 100,000 people) in 2024 under policies that reduce deforestation
+in 2022--2023 by 1\% to 5\% in every exposure year, relative to no
 intervention, by ecological zone and for all healthsheds
 combined. Population-weighted targeted estimator (Algorithm~\ref{alg:discrete})
-pooled over 40 multiple imputations; bars are 95\% confidence intervals.
-\todo{Replace with the $k=2$ primary design and add the simultaneous
-intervals of Algorithm~\ref{alg:simultaneous}.}}
+pooled over 40 multiple imputations; bars are marginal and simultaneous
+(Algorithm~\ref{alg:simultaneous}) 95\% confidence intervals.
+\todo{Regenerate for the 2024 outcome year and add the simultaneous
+intervals.}}
 \label{fig:case-discrete}
 \end{figure}
 
@@ -1099,8 +1103,8 @@ within-working-model test of homogeneity gave $p = $ 0.YY.
 \caption{Case study. Estimated change in uncomplicated malaria incidence
 (cases per 100,000 people) as a function of baseline forest cover (percent
 of healthshed area), for reductions in deforestation of 1\% to 5\% (columns),
-from the CLMTP DR-Learner (Algorithm~\ref{alg:drlearner}) for the 2023 outcome
-year with $k=3$ years of history. Rows: working-model projections onto
+from the CLMTP DR-Learner (Algorithm~\ref{alg:drlearner}) for the 2024 outcome
+year with exposure years 2022--2023 ($T=2$). Rows: working-model projections onto
 linear, quadratic, and cubic bases (Section~\ref{subsec:msm}) and a
 local-linear second stage with bandwidth 0.5 standard deviations. Dark
 bands are pointwise 95\% intervals; light bands are uniform 95\% bands over
@@ -1129,7 +1133,7 @@ of the change in uncomplicated malaria incidence (cases per 100,000 people)
 under a 5\% reduction in deforestation, from the CLMTP DR-Learner with
 latitude and longitude as effect modifiers and a kernel-weighted local
 smoother as the second stage, at bandwidths of 50~km (left) and 100~km
-(right), for the 2023 outcome year with $k=3$ years of history. Blue
+(right), for the 2024 outcome year with exposure years 2022--2023 ($T=2$). Blue
 indicates fewer cases under less deforestation. Filled dots mark locations
 where the uniform 95\% band over the map excludes zero; open dots where only
 the pointwise interval does; grey areas have an effective sample size below
@@ -1189,25 +1193,24 @@ analysts, and others in identifying strategies that improve human wellbeing.
 \todo{Funding, computing resources, data providers.}
 
 \section*{Supporting Information}
-Web Appendices A--F referenced in Sections~\ref{sec:setup}--%
-\ref{sec:application}, containing proofs of all results and additional
-simulation results, are available with this paper at the Biometrics website
-on Oxford Academic. Software implementing the methods is available in the
-R package \texttt{modulatR} at \todo{URL}.
+Web Appendices A--G referenced in Sections~\ref{sec:setup}--%
+\ref{sec:application}, containing proofs of all results, additional
+simulation results, and the case study results for the 2022 and 2023
+outcome years and for the three-year exposure history, are available with this paper {\color{purple} at the Biometrics website on Oxford Academic}. Software implementing the methods is available in the
+R package \texttt{modulatR} at \url{https://github.com/ctesta01/modulatR}.
 
 \section*{Data Availability Statement}
 The facility-level malaria case counts were provided by the Madagascar
 Ministry of Public Health through its national health information system and
-cannot be shared publicly by the authors; requests should be directed to the
-Ministry \todo{confirm the exact data custodian and access procedure}. The
-annual forest-loss maps follow the method of \citet{vieilledentCombiningGlobalTree2018}
-and are publicly available \todo{repository link}; baseline forest cover is
+cannot be shared publicly by the authors. The
+annual forest-loss maps use the data from \citet{vieilledentCombiningGlobalTree2018}
+and are publicly available \todo{repository link}. Baseline forest cover is
 derived from the Global Forest Change product \citep{hansenHighResolutionGlobalMaps2013};
 climate covariates are from ERA5 \citep{hersbachERA5GlobalReanalysis2020}, available from the
 Copernicus Climate Data Store; and ecological zones are the RESOLVE
-ecoregions \citep{dinersteinEcoregionBasedApproachProtecting2017}. Code to reproduce the simulations
+ecoregions \citep{dinersteinEcoregionBasedApproachProtecting2017}. \todo{Code to reproduce the simulations
 and the analysis, together with the derived catchment-level covariates that
-can be redistributed, is available at \todo{repository URL}.
+can be redistributed, is available at \url{https://code.harvard.edu/DeforestationAndMalaria}.}
 
 \bibliography{refs_clmtp}
 

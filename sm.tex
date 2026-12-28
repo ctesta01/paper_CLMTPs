@@ -88,7 +88,7 @@ $g_t^{\d}(a_t\mid h_t)>0$, so that $r_t^{\d} = g_t^{\d}/g_t$ is well defined.
 \subsection{Proof of Proposition 1}
 
 \emph{Iterated conditional mean representation.} The first equality,
-$\theta_{\d}(v) = \E_P\{m_0^{\d}(A_0^{\d},L_0)\mid V=v\}$, follows by repeated
+$\theta_{\d}(v) = \E_P\{m_1^{\d}(A_1^{\d},L_1)\mid V=v\}$, follows by repeated
 application of the law of iterated expectations. At the final time point,
 $m_T^{\d}(a_T,h_T) = \E_P(Y\mid A_T=a_T,H_T=h_T)$ is the
 conditional mean of the outcome given the final treatment and history. At
@@ -99,18 +99,18 @@ time $T-1$, the regression
 \]
 integrates the final outcome regression over the conditional law of the next
 covariate and treatment, with the next treatment evaluated under the modified
-policy. Repeating this argument backward through $t=T-2,\ldots,0$ gives the
+policy. Repeating this argument backward through $t=T-2,\ldots,1$ gives the
 $g$-formula mean under $P^{\d}$, whose causal interpretation as
-$\E\{Y(\d)\mid L_0\}$ follows from Assumptions 1--4 exactly as in Theorem 1
+$\E\{Y(\d)\mid L_1\}$ follows from Assumptions 1--4 exactly as in Theorem 1
 of \citet{diazNonparametricCausalEffects2023}, applied conditionally on
-$L_0$. Conditioning on $V=v$, which is a function of $L_0$, gives the
+$L_1$. Conditioning on $V=v$, which is a function of $L_1$, gives the
 result. The contrast result follows by applying the same argument to each
 policy and taking the difference.
 
 \emph{Pseudo-outcome representation.} It remains to show that the weighted
 residual terms in $\varphi_{\d}(O;\eta^{\d})$ have conditional mean zero
-given $V$. Fix $s\in\{0,\ldots,T-1\}$. Since $\omega_s^{\d}(O)$ is
-measurable with respect to $(A_s,H_s)$, and since $V\subseteq L_0\subseteq
+given $V$. Fix $s\in\{1,\ldots,T-1\}$. Since $\omega_s^{\d}(O)$ is
+measurable with respect to $(A_s,H_s)$, and since $V\subseteq L_1\subseteq
 H_s$, iterated expectation gives
 \[
   \E_P\{\omega_s^{\d}(O)\Delta_s^{\d}(O;\eta^{\d})\mid V\}
@@ -127,7 +127,7 @@ gives $\E_P\{\omega_T^{\d}(O)\Delta_T^{\d}(O;\eta^{\d})\mid V\} = 0$.
 Thus all weighted residual terms have conditional mean zero given $V$, and
 \[
   \E_P\{\varphi_{\d}(O;\eta^{\d})\mid V=v\} =
-  \E_P\{m_0^{\d}(A_0^{\d},L_0)\mid V=v\} = \theta_{\d}(v).
+  \E_P\{m_1^{\d}(A_1^{\d},L_1)\mid V=v\} = \theta_{\d}(v).
 \]
 The contrast result follows by linearity of conditional expectation.
 \hfill$\square$
@@ -151,25 +151,25 @@ estimator (Algorithm 1 of the main text) takes lines 1--9 as its input.
   nuisance learners
 \For{cross-fold splits $j = 1,\ldots,J$} \Comment{cross-fitted nuisance estimation}
   \State $\widehat r_{t,j}^{\d} \gets$ density-ratio estimate of
-    $r_t^{\d}$ fit on $\mathcal I_{-j}$, \quad $t=0,\ldots,T$
+    $r_t^{\d}$ fit on $\mathcal I_{-j}$, \quad $t=1,\ldots,T$
   \State $\widehat m_{T,j}^{\d} \gets$ regression of $Y$ on $(A_T,H_T)$ fit
     on $\mathcal I_{-j}$
-  \For{$t = T-1,\ldots,0$}
+  \For{$t = T-1,\ldots,1$}
     \State $\widehat m_{t,j}^{\d} \gets$ regression of
       $\widehat m_{t+1,j}^{\d}(A_{t+1}^{\d},H_{t+1})$ on $(A_t,H_t)$ fit on
       $\mathcal I_{-j}$
   \EndFor
 \EndFor
 \For{study units $i = 1,\ldots,n$} \Comment{pseudo-outcomes, evaluated out of fold}
-  \State $\widehat\omega_{s,i}^{\d} \gets \prod_{t=0}^{s}
-    \widehat r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, \quad $s=0,\ldots,T$
+  \State $\widehat\omega_{s,i}^{\d} \gets \prod_{t=1}^{s}
+    \widehat r_{t,j(i)}^{\d}(A_{t,i},H_{t,i})$, \quad $s=1,\ldots,T$
   \State $\widehat\Delta_{s,i}^{\d} \gets
     \widehat m_{s+1,j(i)}^{\d}(A_{s+1,i}^{\d},H_{s+1,i}) -
     \widehat m_{s,j(i)}^{\d}(A_{s,i},H_{s,i})$ for $s<T$;\quad
     $\widehat\Delta_{T,i}^{\d} \gets Y_i - \widehat m_{T,j(i)}^{\d}(A_{T,i},H_{T,i})$
   \State $\widehat\varphi_{\d,i} \gets
-    \widehat m_{0,j(i)}^{\d}(A_{0,i}^{\d},L_{0,i}) +
-    \sum_{s=0}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d}$
+    \widehat m_{1,j(i)}^{\d}(A_{1,i}^{\d},L_{1,i}) +
+    \sum_{s=1}^{T}\widehat\omega_{s,i}^{\d}\widehat\Delta_{s,i}^{\d}$
 \EndFor
 \State $\widehat p_v \gets \Pn\{\ind(V=v)\}$ for $v\in\mathcal V$
 \State $\widehat\theta_{\d,\mathrm{os}}(v) \gets
@@ -367,11 +367,13 @@ Configuration & $n$ & Method & Subgroup & Bias & Coverage & MSE & Joint coverage
 
 \webappendix{Data sources and covariates}\label{app:data}
 
-The web table below lists the variables used in our case study.
-Each analytic design uses the $k$ exposure years ending in $\tau$, the outcome
-in year $\tau+1$, and baseline values measured at the end of year $\tau-k$,
-with $\tau\in\{2021,2022,2023\}$ and $k=2$ (and $k=3$ for $\tau=2023$).
-Facility-level malaria reports and climate and population covariates are
+Web Table~\ref{tab:web-covariates} lists the variables used in the case
+study. Each analytic design uses $T$ exposure years ending in year $\tau$,
+the outcome in year $\tau+1$, and baseline values measured at the end of
+year $\tau-T$. The main text reports the design with $\tau=2023$ and $T=2$
+(exposure years 2022--2023, outcome 2024); Web Appendix~\ref{app:case-extra}
+reports the designs with $\tau\in\{2021,2022\}$ and $T=2$ and with
+$\tau=2023$ and $T=3$. Facility-level malaria reports and climate and population covariates are
 available for 2010--2024, annual forest loss for 2010--2023, and end-of-year
 forest cover for 2000--2023; exposures are restricted to 2020 onward, when
 facility reporting became electronic. All variables are measured at the level
@@ -381,7 +383,7 @@ as censoring.
 
 \begin{table}[H]
 \caption{Case study. Variables, their role in the data structure of
-Section~2 ($Y$ outcome; $A_t$ exposure; $L_0$ baseline; $L_t$ time-varying;
+Section~2 ($Y$ outcome; $A_t$ exposure; $L_1$ baseline; $L_t$ time-varying;
 $V$ effect modifier), and data source.}
 \label{tab:web-covariates}
 \begin{center}
@@ -392,13 +394,13 @@ Variable & Role & Source \\
 \hline
 Uncomplicated malaria cases, annualized & $Y$ & Ministry of Public Health \\
 Annual forest loss, share of land area & $A_t$ & MFGFC \citep{vieilledentCombiningGlobalTree2018} \\
-Ecological zone$^{a}$ & $L_0$, $V$ & RESOLVE \citep{dinersteinEcoregionBasedApproachProtecting2017} \\
-Latitude and longitude & $L_0$, $V$ & Healthshed polygons \\
-Baseline forest cover, share of land area & $L_0$, $V$ & Global Forest Change \citep{hansenHighResolutionGlobalMaps2013} \\
-Elevation & $L_0$ & \todo{DEM source} \\
-Land area; facility type; region and district & $L_0$ & Healthshed and facility metadata \\
-Wealth index & $L_0$ & \todo{source} \\
-Lagged forest loss and malaria cases & $L_0$ & As for $A_t$ and $Y$ \\
+Ecological zone$^{a}$ & $L_1$, $V$ & RESOLVE \citep{dinersteinEcoregionBasedApproachProtecting2017} \\
+Latitude and longitude & $L_1$, $V$ & Healthshed polygons \\
+Baseline forest cover, share of land area & $L_1$, $V$ & Global Forest Change \citep{hansenHighResolutionGlobalMaps2013} \\
+Elevation & $L_1$ & \todo{DEM source} \\
+Land area; facility type; region and district & $L_1$ & Healthshed and facility metadata \\
+Wealth index & $L_1$ & \todo{source} \\
+Lagged forest loss and malaria cases & $L_1$ & As for $A_t$ and $Y$ \\
 Temperature: mean, maximum, minimum, range & $L_t$ & ERA5-Land \citep{hersbachERA5GlobalReanalysis2020} \\
 Dewpoint temperature, mean & $L_t$ & ERA5-Land \\
 Precipitation total, wet days, longest dry spell & $L_t$ & ERA5-Land \\
@@ -409,6 +411,172 @@ Malaria cases, preceding year & $L_t$ & Same as for $Y$ \\
 \multicolumn{3}{p{13.5cm}}{\footnotesize $^{a}$Humid forest, subhumid
 highlands, dry deciduous forest, spiny thicket; mangroves, ericoid thickets,
 and succulent woodlands are folded into their surrounding zones.}
+\end{tabular}
+\end{center}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\webappendix{Additional case study results}\label{app:case-extra}
+
+This appendix reports the case study analyses of Section 6 of the main text
+for the three designs not shown there: the 2022 and 2023 outcome years with
+a two-year exposure history ($T=2$; exposure years 2020--2021 and
+2021--2022, respectively), and the 2024 outcome year with a three-year
+exposure history ($T=3$; exposure years 2021--2023). Each design is analysed
+exactly as the primary design in the main text (2024 outcome year, exposure
+years 2022--2023, $T=2$), and the primary design is included in the tables
+below for comparison.
+\todo{Summarize: consistency of the sign and ordering of the zone-specific
+contrasts across outcome years; sensitivity of the 2024 estimates to the
+longer history; effective sample sizes under the 5\% policy by design.}
+
+\subsection{Effect modification by ecological zone}
+
+Web Table~\ref{tab:web-ecozone} reports the estimated subgroup contrasts by
+ecological zone under the 5\% deforestation-reduction policy for all four
+designs, with marginal and simultaneous 95\% confidence intervals and the
+homogeneity test of Algorithm~2. Web
+Figure~\ref{fig:web-ecozone} displays the contrasts under reductions of
+1\% to 5\% for the three additional designs, in the format of Figure~2 of
+the main text.
+
+\begin{table}[H]
+\caption{Case study. Estimated change in uncomplicated malaria incidence
+(cases per 100,000 people) under a 5\% reduction in deforestation in every
+exposure year, relative to no intervention, by ecological zone and for all
+healthsheds combined, for each analytic design. Targeted estimator
+(Algorithm~1) pooled over 40 multiple imputations; marginal and simultaneous
+(Algorithm~2) 95\% confidence intervals; $p_{\mathrm{hom}}$ is the $p$-value
+of the homogeneity test across zones.}
+\label{tab:web-ecozone}
+\begin{center}
+\small\setstretch{1}
+\begin{tabular}{llrcc}
+\hline
+Design (outcome year; exposure years) & Zone & Estimate & 95\% CI (marginal) & 95\% CI (simultaneous) \\
+\hline
+\multicolumn{5}{l}{2022; 2020--2021 ($T=2$)} \\
+\multicolumn{5}{c}{$\cdots$} \\
+\multicolumn{5}{l}{2023; 2021--2022 ($T=2$)} \\
+\multicolumn{5}{c}{$\cdots$} \\
+\multicolumn{5}{l}{2024; 2022--2023 ($T=2$; main text)} \\
+\multicolumn{5}{c}{$\cdots$} \\
+\multicolumn{5}{l}{2024; 2021--2023 ($T=3$)} \\
+\multicolumn{5}{c}{$\cdots$} \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=\textwidth]{figures/web_case_ecozone}
+\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+  \todo{figures/web\_case\_ecozone: three-panel version of main-text
+  Figure~2 for the 2022 ($T=2$), 2023 ($T=2$), and 2024 ($T=3$) designs}}}
+\caption{Case study. Estimated change in uncomplicated malaria incidence
+(cases per 100,000 people) under policies that reduce deforestation by 1\%
+to 5\% in every exposure year, relative to no intervention, by ecological
+zone and for all healthsheds combined, for the 2022 outcome year (left; exposure
+years 2020--2021), the 2023 outcome year (centre; exposure years
+2021--2022), and the 2024 outcome year with a three-year history (right;
+exposure years 2021--2023). Targeted estimator (Algorithm~1) pooled over 40
+multiple imputations; bars are marginal and simultaneous 95\% confidence
+intervals.}
+\label{fig:web-ecozone}
+\end{figure}
+
+\subsection{Effect modification by baseline forest cover}
+
+Web Figure~\ref{fig:web-forest} displays the estimated conditional contrast
+as a function of baseline forest cover for the three additional designs, in
+the format of Figure~3 of the main text, and Web
+Table~\ref{tab:web-forest-slope} reports the working-model projection
+coefficients and the within-working-model homogeneity test for all four
+designs.
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=\textwidth]{figures/web_case_forest_cover}
+\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+  \todo{figures/web\_case\_forest\_cover: main-text Figure~3 layout, one
+  column per design}}}
+\caption{Case study. Estimated change in uncomplicated malaria incidence
+(cases per 100,000 people) under a 5\% reduction in deforestation as a
+function of baseline forest cover (percent of healthshed area), from the
+CLMTP DR-Learner (Algorithm~3), for the 2022 ($T=2$), 2023 ($T=2$), and
+2024 ($T=3$) designs (columns). Dark bands are pointwise 95\% intervals;
+light bands are uniform 95\% bands over the grid; rug marks show the
+distribution of baseline forest cover. Pooled over 40 multiple imputations.}
+\label{fig:web-forest}
+\end{figure}
+
+\begin{table}[H]
+\caption{Case study. Working-model projection of the conditional contrast
+onto baseline forest cover (Section~3.5 of the main text) for each analytic
+design: projected slope per 10 percentage points of baseline forest cover
+with 95\% confidence interval, and the $p$-value of the within-working-model
+homogeneity test.}
+\label{tab:web-forest-slope}
+\begin{center}
+\small\setstretch{1}
+\begin{tabular}{lcrcc}
+\hline
+Design (outcome year; exposure years) & Basis & Slope & 95\% CI & $p_{\mathrm{hom}}$ \\
+\hline
+2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Spatial effect modification}
+
+Web Figure~\ref{fig:web-spatial} shows the spatially smoothed conditional
+contrast across Madagascar for the three additional designs, in the format
+of Figure~4 of the main text.
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=\textwidth]{figures/web_case_spatial}
+\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+  \todo{figures/web\_case\_spatial: main-text Figure~4 layout at the
+  100~km bandwidth, one map per design}}}
+\caption{Case study. Spatially smoothed estimate of the change in
+uncomplicated malaria incidence (cases per 100,000 people) under a 5\%
+reduction in deforestation, from the CLMTP DR-Learner with latitude and
+longitude as effect modifiers and a kernel-weighted local smoother (100~km
+bandwidth) as the second stage, for the 2022 ($T=2$), 2023 ($T=2$), and
+2024 ($T=3$) designs. Blue indicates fewer cases under less deforestation.
+Filled dots mark locations where the uniform 95\% band over the map excludes
+zero; open dots where only the pointwise interval does; grey areas have an
+effective sample size below 50. Spatially robust (100~km) variance; pooled
+over 40 multiple imputations.}
+\label{fig:web-spatial}
+\end{figure}
+
+\subsection{Policy support diagnostics}
+
+\begin{table}[H]
+\caption{Case study. Effective sample size $\{\sum_i \widehat\omega_{T,i}\}^2
+/ \sum_i \widehat\omega_{T,i}^2$ of the estimated cumulative density ratios
+under deforestation reductions of 1\% to 5\%, by analytic design, as a
+fraction of the number of healthsheds.}
+\label{tab:web-ess}
+\begin{center}
+\small\setstretch{1}
+\begin{tabular}{lccccc}
+\hline
+Design (outcome year; exposure years) & 1\% & 2\% & 3\% & 4\% & 5\% \\
+\hline
+2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+\hline
 \end{tabular}
 \end{center}
 \end{table}
