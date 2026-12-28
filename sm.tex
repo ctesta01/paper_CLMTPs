@@ -20,6 +20,7 @@
 \newcommand{\ind}{\mathds{1}}
 \usepackage{xcolor}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
 \usepackage{etoolbox}
@@ -51,18 +52,18 @@
 
 \title{Web-based Supporting Materials for ``Efficient estimation of the
   conditional effects of longitudinal modified treatment policies''}
-\author{Christian Testa, Giacomo De Nicola, Tinashe Tapera, Rajarshi
-  Mukherjee, Christopher D.\ Golden, and Nima S.\ Hejazi}
+\author{Christian Testa$^{1}$, Christopher D.\ Golden$^{2}$,
+  Giacomo De Nicola$^{2}$, Tinashe Tapera$^{2}$, \\
+  Rajarshi Mukherjee$^{1}$, and Nima S.\ Hejazi$^{1,*}$ \\[1ex]
+  {\small $^{1}$Department of Biostatistics, Harvard T.H.\ Chan School of
+  Public Health, Boston, Massachusetts, U.S.A.} \\
+  {\small $^{2}$Department of Nutrition, Harvard T.H.\ Chan School of Public
+  Health, Boston, Massachusetts, U.S.A.} \\
+  {\small $^{*}$\textit{email:} nhejazi@hsph.harvard.edu}}
 \date{}
 
 \begin{document}
 \maketitle
-
-Throughout, numbered Assumptions, Propositions, Theorems, Remarks, and
-Algorithms refer to the main text; results proved here are restated for
-convenience. \todo{Cross-references to the main text (e.g.\ Assumption 1--5)
-are hard-coded below; replace with \texttt{\textbackslash zref} links if
-\texttt{\_preamble.tex} sets up \texttt{zref-xr} in both directions.}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \webappendix{Identification}\label{app:identification}
@@ -366,25 +367,48 @@ Configuration & $n$ & Method & Subgroup & Bias & Coverage & MSE & Joint coverage
 
 \webappendix{Data sources and covariates}\label{app:data}
 
-\todo{Table of every covariate used in the case study, with its geographic
-level, source (facility-level malaria case counts from the Ministry of Public
-Health's health information system; forest loss following Vieilledent et al.
-(2018); baseline forest cover from the Global Forest Change product; ERA5
-climate variables; RESOLVE ecoregions; WorldPop population), the years
-available, and the handling of missing values (multiple imputation of
-pre-outcome values; censoring of missing outcome-year values), per the
-statistical analysis plan.}
+The web table below lists the variables used in our case study.
+Each analytic design uses the $k$ exposure years ending in $\tau$, the outcome
+in year $\tau+1$, and baseline values measured at the end of year $\tau-k$,
+with $\tau\in\{2021,2022,2023\}$ and $k=2$ (and $k=3$ for $\tau=2023$).
+Facility-level malaria reports and climate and population covariates are
+available for 2010--2024, annual forest loss for 2010--2023, and end-of-year
+forest cover for 2000--2023; exposures are restricted to 2020 onward, when
+facility reporting became electronic. All variables are measured at the level
+of the health facility catchment area (healthshed). Missing pre-outcome values
+are multiply imputed (40 imputations) and missing outcome-year values are treated
+as censoring.
 
-\begin{table}[htbp]
-\caption{Case study. Covariates, geographic level, data source, and years.}
+\begin{table}[H]
+\caption{Case study. Variables, their role in the data structure of
+Section~2 ($Y$ outcome; $A_t$ exposure; $L_0$ baseline; $L_t$ time-varying;
+$V$ effect modifier), and data source.}
+\label{tab:web-covariates}
 \begin{center}
-\begin{tabular}{llll}
+\small\setstretch{1}
+\begin{tabular}{p{6.4cm}lp{5.6cm}}
 \hline
-Variable & Role & Source & Years \\
+Variable & Role & Source \\
 \hline
-\multicolumn{4}{c}{$\cdots$}\\[1.5em]
-\multicolumn{4}{c}{$\cdots$}\\[1.5em]
+Uncomplicated malaria cases, annualized & $Y$ & Ministry of Public Health \\
+Annual forest loss, share of land area & $A_t$ & MFGFC \citep{vieilledentCombiningGlobalTree2018} \\
+Ecological zone$^{a}$ & $L_0$, $V$ & RESOLVE \citep{dinersteinEcoregionBasedApproachProtecting2017} \\
+Latitude and longitude & $L_0$, $V$ & Healthshed polygons \\
+Baseline forest cover, share of land area & $L_0$, $V$ & Global Forest Change \citep{hansenHighResolutionGlobalMaps2013} \\
+Elevation & $L_0$ & \todo{DEM source} \\
+Land area; facility type; region and district & $L_0$ & Healthshed and facility metadata \\
+Wealth index & $L_0$ & \todo{source} \\
+Lagged forest loss and malaria cases & $L_0$ & As for $A_t$ and $Y$ \\
+Temperature: mean, maximum, minimum, range & $L_t$ & ERA5-Land \citep{hersbach2020era5} \\
+Dewpoint temperature, mean & $L_t$ & ERA5-Land \\
+Precipitation total, wet days, longest dry spell & $L_t$ & ERA5-Land \\
+Soil water, mean & $L_t$ & ERA5-Land \\
+Population, density, growth, age and sex shares & $L_t$ & \todo{source} \\
+Malaria cases, preceding year & $L_t$ & Same as for $Y$ \\
 \hline
+\multicolumn{3}{p{13.5cm}}{\footnotesize $^{a}$Humid forest, subhumid
+highlands, dry deciduous forest, spiny thicket; mangroves, ericoid thickets,
+and succulent woodlands are folded into their surrounding zones.}
 \end{tabular}
 \end{center}
 \end{table}
