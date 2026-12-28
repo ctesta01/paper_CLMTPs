@@ -199,10 +199,10 @@ may wish to estimate a conditional effect curve describing how the effect of a
 longitudinal policy varies with baseline covariates. Restricting attention to
 marginal LMTP effects obscures such heterogeneity. For point-treatment
 settings, there is a rich literature on treatment effect heterogeneity
-\citep{atheyImbens2016recursive,wagerEstimationInferenceHeterogeneous2018,kunzelMetalearnersEstimatingHeterogeneous2019,nieQuasioracleEstimationHeterogeneous2021a},
+\citep{atheyRecursivePartitioningHeterogeneous2016,wagerEstimationInferenceHeterogeneous2018,kunzelMetalearnersEstimatingHeterogeneous2019,nieQuasioracleEstimationHeterogeneous2021a},
 including meta-learners built on doubly robust pseudo-outcomes
 \citep{kennedyOptimalDoublyRobust2023a} and projections onto working marginal
-structural models \citep{neugebauer2007nonparametric,rosenblumTargetedMaximumLikelihood2010}. To our
+structural models \citep{neugebauerNonparametricCausalEffects2007,rosenblumTargetedMaximumLikelihood2010}. To our
 knowledge, no framework has been proposed for effect heterogeneity in the
 longitudinal causal inference setting with time-varying exposures and
 confounders, and none for LMTPs in particular.
@@ -686,7 +686,7 @@ coarse spline basis, and let $h(v)\geq 0$ be a weight function with $h\equiv
 assuming $M$ is nonsingular. The parameter is defined without assuming the
 working model is correct: $v\mapsto \mathrm{b}(v)^\top\beta_{\d}$ is the weighted
 least-squares projection of $\theta_{\d}$ onto the span of $\mathrm{b}$ and retains this interpretation under arbitrary misspecification
-\citep{neugebauer2007nonparametric,rosenblumTargetedMaximumLikelihood2010}. When the working model
+\citep{neugebauerNonparametricCausalEffects2007,rosenblumTargetedMaximumLikelihood2010}. When the working model
 holds, $\mathrm{b}(v)^\top\beta_{\d} = \theta_{\d}(v)$. For a contrast, $\beta_\tau =
 \beta_{\d_1}-\beta_{\d_0}$ is obtained by using the contrast pseudo-outcome
 $\varphi_\tau$ throughout. By Proposition~\ref{prop:identification},
@@ -1203,7 +1203,7 @@ Ministry \todo{confirm the exact data custodian and access procedure}. The
 annual forest-loss maps follow the method of \citet{vieilledentCombiningGlobalTree2018}
 and are publicly available \todo{repository link}; baseline forest cover is
 derived from the Global Forest Change product \citep{hansenHighResolutionGlobalMaps2013};
-climate covariates are from ERA5 \citep{hersbach2020era5}, available from the
+climate covariates are from ERA5 \citep{hersbachERA5GlobalReanalysis2020}, available from the
 Copernicus Climate Data Store; and ecological zones are the RESOLVE
 ecoregions \citep{dinersteinEcoregionBasedApproachProtecting2017}. Code to reproduce the simulations
 and the analysis, together with the derived catchment-level covariates that
