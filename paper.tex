@@ -402,10 +402,9 @@ regression residuals. At the true nuisance
 functions, $\varphi_{\d}(O;\eta^{\d}) - \psi_{\d}$ is the efficient influence
 function of the marginal LMTP mean $\psi_{\d}$ in the nonparametric model
 \citep{diazNonparametricCausalEffects2023}, so $\E_P\{\varphi_{\d}(O;\eta^{\d})\}
-= \psi_{\d}$. Equation~\eqref{eqn:pseudo} is an instance of the Riesz
-perspective on targeted learning \citep{balkusRieszRepresenterPerspective2026}, where
-each $\omega_s^{\d}$ is the Riesz representer of the linear functional that
-maps the $s$-stage specific $m_s^{\d}$ to the parameter.
+= \psi_{\d}$. Equation~\eqref{eqn:pseudo} can be understood as an uncentered Sequential Riesz EIF in the language of \citep{balkusRieszRepresenterPerspective2026}, where
+each $\omega_s^{\d}$ is the Riesz representer for
+the pseudo-outcome regression $m_s^{\d}$. 
 
 \begin{proposition}[Identification of CLMTP parameters]\label{prop:identification}
 Under Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v},
@@ -682,7 +681,7 @@ coarse spline basis, and let $h(v)\geq 0$ be a weight function with $h\equiv
 \begin{equation}\label{eqn:beta}
   \beta_{\d} = \arg\min_{\beta\in\R^k} \E\big[h(V)\{\theta_{\d}(V) -
   \mathrm{b}(V)^\top\beta\}^2\big] = M^{-1}\E\{h(V)\mathrm{b}(V)\theta_{\d}(V)\},
-  \qquad M = \E\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\},
+  \quad M = \E\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\},
 \end{equation}
 assuming $M$ is nonsingular. The parameter is defined without assuming the
 working model is correct: $v\mapsto \mathrm{b}(v)^\top\beta_{\d}$ is the weighted
@@ -708,7 +707,7 @@ estimator \eqref{eqn:onestep}.
 
 Let $P_0$ denote the true law, $\eta_0^{\d}$ the true nuisance functions, and
 $\varphi_\tau(O;\eta_0) = \varphi_{\d_1}(O;\eta_0^{\d_1}) -
-\varphi_{\d_0}(O;\eta_0^{\d_0})$. The second-order remainder that governs all
+\varphi_{\d_0}(O;\eta_0^{\d_0})$. The second-order remainder that appears in all
 of the results below is the conditional bias of the pseudo-outcome under
 estimated nuisances,
 \[
@@ -718,7 +717,7 @@ estimated nuisances,
 where the expectation is over $O$ with $\widehat\eta^{\d}$ held fixed, as
 guaranteed by cross-fitting. Because $\E_{P_0}\{\varphi_{\d}(O;\eta_0^{\d})\mid
 V=v\} = \theta_{\d}(v)$, this is exactly the conditional analogue of the
-scalar second-order remainder of the marginal LMTP estimator.
+second-order remainder of the marginal LMTP estimator.
 
 \begin{proposition}[Product form of the conditional remainder]
 \label{prop:second-order-remainder}
@@ -936,11 +935,7 @@ Algorithm~\ref{alg:simultaneous} under a factorial design crossing (a) two
 and three exposure time points ($T\in\{1,2\}$, matching the $k=2$ and $k=3$
 histories of the case study), (b) a simple and a complex data-generating process,
 and (c) simple and complex nuisance estimators (generalized linear models
-versus a super learner that includes correctly specified learners). The
-complex data-generating process was designed with synthetic analogues of the
-baseline and time-varying variables of the case study in
-Section~\ref{sec:application}, so that performance is examined in the most
-relevant possible setting. The LMTPs
+versus a super learner that includes correctly specified learners). The LMTPs
 contrasted mirror the case study: $\d_1$ reduces the continuous exposure at
 each time point by 5\% when it is positive according to
 Example~\ref{ex:policy}, and $\d_0$ leaves the exposure unchanged. The map
