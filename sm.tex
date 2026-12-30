@@ -31,8 +31,8 @@
 \floatname{algorithm}{Web Algorithm}
 % ---- red editorial notes: set \showtodosfalse to render a clean copy ----
 \newif\ifshowtodos
-\showtodosfalse
-\newcommand{\todo}[1]{\ifshowtodos\textcolor{red}{[#1]}\fi}
+\showtodostrue
+\newcommand{\todo}[1]{\ifshowtodos\textcolor{teal}{[#1]}\fi}
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}{Proposition}
@@ -98,7 +98,7 @@ time $T-1$, the regression
   H_T)\mid A_{T-1}=a_{T-1},H_{T-1}=h_{T-1}\}
 \]
 integrates the final outcome regression over the conditional law of the next
-covariate and treatment, with the next treatment evaluated under the modified
+prior history covariates and treatment, with the next (future) treatment (at time $t = T$) evaluated under the modified
 policy. Repeating this argument backward through $t=T-2,\ldots,1$ gives the
 $g$-formula mean under $P^{\d}$, whose causal interpretation as
 $\E\{Y(\d)\mid L_1\}$ follows from Assumptions 1--4 exactly as in Theorem 1
@@ -324,18 +324,82 @@ probability completes the argument. \hfill$\square$
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \webappendix{Additional simulation results}\label{app:sims}
 
-Web Figure~\ref{fig:web-joint-coverage} compares, for the simultaneous
-inference of Algorithm~2, the joint (familywise) coverage over six subgroups
-(four ecological zones and two overlapping groups) of unadjusted 95\%
-intervals, Bonferroni-adjusted intervals, and the max-$|Z|$ intervals with
-generalized linear model and super learner nuisance estimates, across sample
-sizes and data-generating processes. With a mean off-diagonal correlation of
-0.22 among the subgroup estimates, the max-$|Z|$ critical value (2.61) is
-only 1.1\% smaller than the Bonferroni value (2.64), so the two adjusted
-intervals perform similarly and both attain nominal joint coverage, while the
-unadjusted intervals fall well short.
+\subsection{Design of Simulation study 1}
 
-\begin{figure}[htbp]
+\todo{Full specification of the two data-generating processes (baseline
+covariates, subgroup memberships, exposure and covariate equations at each
+time point, outcome equation), of the three effect-modification settings,
+of the parametric nuisance models and the misspecifications applied to them
+(which terms were dropped at which time points; the split point $t_0$
+between ``early'' and ``late'' time points), of the super learner library
+and number of cross-fitting folds, and of how the true subgroup contrasts
+were computed.} The targeted estimator reported throughout is
+\todo{describe the \texttt{tmle\_w} variant; state how it differs from
+\texttt{tmle\_l} and that the two gave indistinguishable results}.
+
+\subsection{Convergence diagnostics}
+
+Web Figure~\ref{fig:web-convergence} shows, for the subgroup of Table~1 of
+the main text, the bias, marginal coverage, mean squared error, and the ratio
+of $n$ times the mean squared error to the semiparametric efficiency bound as
+functions of $n$ under the simple data-generating process, for the
+correctly specified generalized linear models, the two single-time-point
+misspecifications, the super learner, and the oracle. All consistent
+configurations converge to zero bias, nominal coverage, and an efficiency
+ratio of one; the configuration with misspecified sequential regressions
+converges to an efficiency ratio of about 1.3, reflecting the loss of
+efficiency when only the density ratios are correctly specified.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/fig_convergence_simple}
+\caption{Simulation study 1. Bias, coverage of the nominal 95\% marginal
+interval, mean squared error, and $n$ times the mean squared error divided
+by the efficiency bound, for the one-step (top) and targeted (bottom)
+estimators of one subgroup contrast under the simple data-generating process
+with $T=3$ and large effect modification, by sample size (log scale) and
+nuisance estimator. Horizontal lines mark zero bias, nominal coverage, and
+an efficiency ratio of one. 1,000 Monte Carlo replicates per point.}
+\label{fig:web-convergence}
+\end{figure}
+
+\subsection{Multiple robustness}
+
+Web Table~\ref{tab:web-misspec} reports $\sqrt n$ times the bias and the
+marginal coverage of the targeted estimator for the subgroup of Table~1 of
+the main text when the parametric nuisance models are deliberately
+misspecified. In the notation of Remark~2 of the main text, the
+configurations with the density ratios correct for $t\leq t_0$ and the
+sequential regressions correct for $t>t_0$ are covered by the $(T+1)$-fold
+robustness, as are the two configurations in which one class of nuisance is
+correct at every time point; the configuration with the sequential
+regressions correct early and the density ratios correct late is not.
+
+\begin{table}[H]
+\caption{Simulation study 1. $\sqrt n$ times the bias and empirical coverage
+of nominal 95\% marginal intervals for the targeted estimator of one subgroup
+contrast under the simple data-generating process with large effect
+modification, by specification of the parametric nuisance models, $T$, and
+$n$. \todo{State $t_0$.} 1,000 Monte Carlo replicates per cell.}
+\label{tab:web-misspec}
+\begin{center}
+\small\setstretch{1}
+\input{tables/web_table_misspec}
+\end{center}
+\end{table}
+
+\subsection{Simultaneous inference}
+
+Web Figure~\ref{fig:web-joint-coverage} compares, for the simultaneous
+inference of Algorithm~2, the joint (familywise) coverage over the six
+subgroups of unadjusted 95\% intervals, Bonferroni-adjusted intervals, and
+the max-$|Z|$ intervals with generalized linear model and super learner
+nuisance estimates, across sample sizes and data-generating processes. With a
+mean off-diagonal correlation of 0.22 among the subgroup estimates, the
+max-$|Z|$ critical value (2.61) is only 1.1\% smaller than the Bonferroni
+value (2.64), so the two adjusted intervals perform similarly and both attain
+nominal joint coverage, while the unadjusted intervals fall well short.
+
+\begin{figure}[H]
 \centering\includegraphics[width=\textwidth]{figures/sim1_joint_coverage}
 \caption{Simulation study 1. Joint coverage of 95\% intervals over six
 subgroups by sample size (log scale) and data-generating process, for
@@ -347,23 +411,40 @@ Monte Carlo intervals.}
 \label{fig:web-joint-coverage}
 \end{figure}
 
-\todo{Full factorial results of Simulation study 1 (all subgroups, all
-configurations), diagnostics of the estimated density ratios (effective
-sample sizes), and additional DR-Learner configurations.}
+\subsection{Full factorial summary}
 
-\begin{table}[htbp]
-\caption{Simulation study 1, all subgroups and configurations.}
+Web Table~\ref{tab:web-factorial} summarizes every correctly specified
+configuration of Simulation study 1 at $n=1{,}000$ and $n=8{,}000$: the
+largest absolute $\sqrt n$-bias and the ranges of marginal coverage and of
+the efficiency ratio across the six subgroups under large effect
+modification, the joint coverage of the marginal and simultaneous intervals,
+and the size (under no effect modification) and power (under large effect
+modification) of the homogeneity test. Results for all nine sample sizes,
+all six subgroups, and the moderate effect-modification setting are
+available in the replication repository.
+
+\begin{table}[H]
+\caption{Simulation study 1. Summary of all correctly specified
+configurations for the targeted estimator at $n=1{,}000$ and $n=8{,}000$.
+Bias, coverage, and efficiency ratio ($n$ times the mean squared error over
+the efficiency bound) are summarized across the six subgroups under large
+effect modification; joint coverage is over the six subgroups; size and
+power of the homogeneity test are under no and large effect modification,
+respectively. 1,000 Monte Carlo replicates per cell.}
+\label{tab:web-factorial}
 \begin{center}
-\begin{tabular}{lllrrrrr}
-\hline
-Configuration & $n$ & Method & Subgroup & Bias & Coverage & MSE & Joint coverage \\
-\hline
-\multicolumn{8}{c}{$\cdots$}\\[1.5em]
-\multicolumn{8}{c}{$\cdots$}\\[1.5em]
-\hline
-\end{tabular}
+\small\setstretch{1}
+\resizebox{\textwidth}{!}{\input{tables/web_table_factorial}}
 \end{center}
 \end{table}
+
+\subsection{Simulation study 2}
+
+\todo{Additional DR-Learner configurations: alternative second-stage
+smoothers and bandwidths, alternative projection bases, and the
+oracle-equivalence comparison (root mean squared error of
+$\widehat\tau_{\mathrm{dr}}(v)$ relative to that of the oracle regression
+$\widetilde\tau(v)$ by $n$).}
 
 \webappendix{Data sources and covariates}\label{app:data}
 
@@ -450,10 +531,10 @@ healthsheds combined, for each analytic design. Targeted estimator
 of the homogeneity test across zones.}
 \label{tab:web-ecozone}
 \begin{center}
-\small\setstretch{1}
+\footnotesize\setstretch{1}
 \begin{tabular}{llrcc}
 \hline
-Design (outcome year; exposure years) & Zone & Estimate & 95\% CI (marginal) & 95\% CI (simultaneous) \\
+Design (outcome; exposure years) & Zone & Estimate & Marginal 95\% CI & Simultaneous 95\% CI \\
 \hline
 \multicolumn{5}{l}{2022; 2020--2021 ($T=2$)} \\
 \multicolumn{5}{c}{$\cdots$} \\
