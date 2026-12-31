@@ -512,9 +512,9 @@ simultaneously, and then evaluates the plug-in. The fluctuation is fit by
 regressing the current pseudo-outcome on $\widehat H_s^{\d}$ with the initial
 regression as offset, with loss $\ell$ equal to the squared error for the
 identity link $g$ or the logistic regression log-likelihood loss for the logit
-link when the outcome is bounded; \citet{gruberTargetedMaximumLikelihood2010} showed that the
+link when the outcome is bounded. \citet{gruberTargetedMaximumLikelihood2010} showed that the
 logistic loss is suitable for continuous bounded outcomes transformed to
-$[0,1]$. The targeting step guarantees that the plug-in respects the
+the $[0,1]$ scale. The targeting step guarantees that the plug-in respects the
 parameter space, which the one-step estimator does not.
 
 \begin{algorithm}[H]
@@ -564,9 +564,9 @@ evaluated.
 Algorithm~\ref{alg:simultaneous} constructs marginal and simultaneous
 confidence intervals from the estimated influence functions, and a Wald test
 of the null hypothesis that the contrast is homogeneous across subgroups. The
-simultaneous critical value is the quantile of the maximum of $K$ correlated
+simultaneous critical value is a quantile of the maximum of $K$ correlated
 standardized Gaussian variables, obtained by simulation from the estimated
-covariance; this approach to simultaneous inference over subgroup effects has
+covariance. This approach to simultaneous inference over subgroup effects has
 been used in similar settings by \citet{weiEfficientTargetedLearning2023}. Below, $e_k$
 denotes the $k$-th standard basis vector of $\R^K$ and $F_{\chi^2_{K-1}}$ the
 distribution function of the $\chi^2_{K-1}$ law.
@@ -611,6 +611,30 @@ direct meta-learning approach of Algorithm~\ref{alg:drlearner}: construct the
 cross-fitted pseudo-outcomes and regress them on $V$ with a second-stage
 learner $\widehat{\E}_n[\,\cdot\mid V=v]$.
 
+% \begin{algorithm}[H]
+% \caption{CLMTP DR-Learner}
+% \label{alg:drlearner}
+% \begin{algorithmic}[1]
+% \Require data $(O_i)_{i=1}^n$; policies $\d_1,\d_0$; effect modifiers
+%   $V\subseteq L_1$; folds $\mathcal I_1,\ldots,\mathcal I_J$; nuisance
+%   learners; second-stage linear smoother $\widehat{\E}_n$
+% \For{$\d\in\{\d_0,\d_1\}$}
+%   \State $\{\widehat\varphi_{\d,i}\}_{i=1}^n \gets$ cross-fitted
+%     pseudo-outcomes \eqref{eqn:pseudohat} of Section~\ref{subsec:crossfitting}
+% \EndFor
+% \State $\widehat\varphi_{\tau,i} \gets \widehat\varphi_{\d_1,i} -
+%   \widehat\varphi_{\d_0,i}$ for $i=1,\ldots,n$
+% \State $\widehat\tau_{\mathrm{dr}}(\cdot) \gets \widehat{\E}_n[\widehat
+%   \varphi_{\tau}\mid V=\cdot\,]$ \Comment{second-stage regression on $V$}
+% \State \textbf{optionally} $\widehat\beta_\tau \gets \widehat M^{-1}
+%   \Pn\{h(V)\mathrm{b}(V)\widehat\varphi_\tau\}$ with $\widehat M \gets
+%   \Pn\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\}$ \Comment{working-model projection,
+%   Section~\ref{subsec:msm}}
+% \Ensure $\widehat\tau_{\mathrm{dr}}(v)$ for $v$ in the support of $V$ and,
+%   optionally, $\widehat\beta_\tau$
+% \end{algorithmic}
+% \end{algorithm}
+
 \begin{algorithm}[H]
 \caption{CLMTP DR-Learner}
 \label{alg:drlearner}
@@ -620,16 +644,27 @@ learner $\widehat{\E}_n[\,\cdot\mid V=v]$.
   learners; second-stage linear smoother $\widehat{\E}_n$
 \For{$\d\in\{\d_0,\d_1\}$}
   \State $\{\widehat\varphi_{\d,i}\}_{i=1}^n \gets$ cross-fitted
-    pseudo-outcomes \eqref{eqn:pseudohat} of Section~\ref{subsec:crossfitting}
+    pseudo-outcomes \eqref{eqn:pseudohat} of Section~\ref{subsec:crossfitting},
+    unit $i\in\mathcal I_j$ evaluated with nuisances fit on $\mathcal I_{-j}$
 \EndFor
 \State $\widehat\varphi_{\tau,i} \gets \widehat\varphi_{\d_1,i} -
   \widehat\varphi_{\d_0,i}$ for $i=1,\ldots,n$
 \State $\widehat\tau_{\mathrm{dr}}(\cdot) \gets \widehat{\E}_n[\widehat
-  \varphi_{\tau}\mid V=\cdot\,]$ \Comment{second-stage regression on $V$}
+  \varphi_{\tau}\mid V=\cdot\,]$ over all $n$ units
+  \Comment{pooled second-stage regression on $V$}
+\State \textbf{optionally} (fold-wise second stage, averaged): for
+  $j=1,\ldots,J$, \par\hspace{\algorithmicindent}
+  $\widehat\tau^{(j)}_{\mathrm{dr}}(\cdot) \gets
+  \widehat{\E}_{n}[\widehat\varphi_{\tau}\mid V=\cdot\,]$ using only
+  $\{i\in\mathcal I_j\}$ \\
+  \qquad \qquad $\widehat\tau_{\mathrm{dr}}(\cdot) \gets J^{-1}\sum_{j=1}^J
+  \widehat\tau^{(j)}_{\mathrm{dr}}(\cdot)$
+  \Comment{as in Step~3 of \citet{kennedyOptimalDoublyRobust2023a}}
 \State \textbf{optionally} $\widehat\beta_\tau \gets \widehat M^{-1}
   \Pn\{h(V)\mathrm{b}(V)\widehat\varphi_\tau\}$ with $\widehat M \gets
-  \Pn\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\}$ \Comment{working-model projection,
-  Section~\ref{subsec:msm}}
+  \Pn\{h(V)\mathrm{b}(V)\mathrm{b}(V)^\top\}$, or the average of the
+  fold-wise coefficients when line~6 is used
+  \Comment{working-model projection, Section~\ref{subsec:msm}}
 \Ensure $\widehat\tau_{\mathrm{dr}}(v)$ for $v$ in the support of $V$ and,
   optionally, $\widehat\beta_\tau$
 \end{algorithmic}
@@ -741,7 +776,7 @@ and the ratio estimates are truncated, as is routine in practice. Writing
 $\|f\|_{2,v}^2 = \E_{P_0}\{f(O)^2\mid V=v\}$ for the subgroup-restricted norm
 and $a\lesssim b$ for $a\leq Cb$ with a constant $C$ not depending on $n$,
 the Cauchy--Schwarz inequality gives, when
-$\max_s\sup_o|\widehat\omega_{s-1}^{\d}(o)| = O_p(1)$,
+the estimated cumulative density ratio products are stochastically bounded (i.e., $\max_s\sup_o|\widehat\omega_{s-1}^{\d}(o)| = O_p(1)$),
 \begin{equation}\label{eqn:product-rate}
   |b^{\d}(v;\widehat\eta)| \lesssim \sum_{s=1}^{T}\|\widehat r_s^{\d} -
   r_s^{\d}\|_{2,v}\,\|\widehat m_s^{\d} - m_s^{\d}\|_{2,v}.
@@ -791,7 +826,7 @@ estimating equation term, which is exactly zero for the one-step estimator
 and $o_p(n^{-1/2})$ for the targeted estimator by construction of the
 fluctuation; and the remainder, which is $o_p(n^{-1/2})$ by
 Proposition~\ref{prop:second-order-remainder}. The joint normal limit over
-$\mathcal V$ justifies Algorithm~\ref{alg:simultaneous}: the simultaneous
+$\mathcal V$ justifies Algorithm~\ref{alg:simultaneous}. The simultaneous
 intervals have asymptotic coverage $1-\alpha$ uniformly over $v\in\mathcal V$
 and the homogeneity statistic is asymptotically $\chi^2_{K-1}$ under $H_0$.
 
@@ -897,7 +932,7 @@ $M$ is nonsingular, $h$ and $\mathrm{b}$ are bounded, the pseudo-outcomes are
 cross-fitted, the cumulative estimated ratios are bounded in probability, and
 $\sum_{s=1}^{T}\|\widehat r_s^{\d}-r_s^{\d}\|_2\|\widehat
 m_s^{\d}-m_s^{\d}\|_2 = o_p(n^{-1/2})$ in the marginal $L_2(P_0)$ norm. Then
-$\widehat\beta_{\d}-\beta_{\d} = \Pn\{D_{\beta,\d}\} + o_p(n^{-1/2})$, so
+$\widehat\beta_{\d}-\beta_{\d} = - \Pn\{D_{\beta,\d}\} + o_p(n^{-1/2})$, so
 $\sqrt n(\widehat\beta_{\d}-\beta_{\d})\rightsquigarrow N(0,\Sigma_\beta)$ with
 $\Sigma_\beta = \E(D_{\beta,\d}D_{\beta,\d}^\top)$, consistently estimated by
 the sandwich estimator
@@ -932,12 +967,10 @@ Algorithm~\ref{alg:simultaneous} in multiple simulation studies designed to asse
 estimators' operating characteristics in a variety of scenarios relating
 to the complexity of the data generating process (DGP), the correct specification of 
 nuisance component models, sample size, and the degree of effect heterogeneity. 
-Each simulated unit has six baseline subgroups (four
-mutually exclusive zones and two overlapping groups (high elevation and high
-baseline forest cover]), $T\in\{2,3\}$ exposure time points, matching the
-two-year primary and three-year sensitivity histories of the case study, and
-a continuous exposure with time-varying covariates. The simple scenario DGP
-were taken to be representable as linear updates to 
+Each simulated unit has six baseline subgroups, $T\in\{2,3\}$ exposure time
+points (matching the two-year primary and three-year sensitivity histories of
+the case study), and a continuous exposure with time-varying covariates. The
+simple scenario DGP was taken to be representable as linear updates to 
 time-varying covariates and the exposure so that GLMs would be correctly 
 specified for the $m_s^{\mathrm{d}}$ and $r_s$ components. 
 The complex DGP contained updates to the exposure that involved hinges, interactions, and quadratic terms so 
@@ -975,31 +1008,28 @@ converges to the efficiency bound from about 1.8 times the bound at $n=200$
 (Web Appendix Figure~1). The one-step and targeted estimators are indistinguishable in
 this setting. Under the complex data-generating process the generalized
 linear models are misspecified and both estimators are inconsistent, with
-coverage falling to zero by $n=1{,}600$ (not shown, to focus attention on the performance with correctly specified nuisances); with the super learner the bias
+coverage falling to zero by $n=1{,}600$ (not shown, to focus attention on the performance with correctly specified nuisances), with the super learner the bias
 shrinks with $n$ but more slowly than $n^{-1/2}$, so that $\sqrt n$ times the
 bias plateaus at roughly $-0.08$ for $T=2$ and $-0.2$ for $T=3$ and coverage
 settles between 0.92 and 0.95 for $T=2$ and between 0.89 and 0.94 for $T=3$
 rather than at the nominal level; the oracle estimator, which uses the true
-nuisances, attains nominal coverage throughout, confirming that the shortfall
+nuisances, attains nominal coverage throughout. This confirms that the shortfall
 is attributable to the nuisance estimation rate rather than to the
 estimators. In this harder setting the targeted estimator has one to two
 percentage points higher coverage than the one-step estimator at
 $n\leq 1{,}000$ and slightly smaller mean squared error, the difference
-disappearing by $n=1{,}600$. The estimated density ratios are well behaved
-under the 5\% policy: the effective sample size of the cumulative weights
-exceeds 99\% of $n$ and the largest weight never exceeds 1.9 in any
-configuration, so no truncation was needed.
+disappearing by $n=1{,}600$.
 
-The misspecification configurations (Web Table~1) follow the pattern of
-Remark~\ref{rem:multiple-robustness} exactly. When all density ratios are
-misspecified but the sequential regressions are correct, or the reverse, bias
-is negligible and coverage is close to nominal (0.90--0.96). When the
-density ratios are correct at the early time points and the sequential
-regressions at the late ones, which is one of the configurations covered by
-the $(T+1)$-fold robustness, the same holds. When instead the sequential
-regressions are correct early and the density ratios late, a configuration
-not covered, $\sqrt n$ times the bias grows without bound and coverage
-deteriorates with $n$, as it does when every nuisance is misspecified.
+The misspecification configurations (Web Table~1) are designed to illustrate 
+Remark~\ref{rem:multiple-robustness}. When all density ratios are misspecified
+but the sequential regressions are correct, or the reverse, bias is negligible
+and coverage is close to nominal (0.90--0.96). When the density ratios are
+correct at the early time points and the sequential regressions at the late
+ones, which is one of the configurations covered by the $(T+1)$-fold robustness,
+the same holds. When instead the sequential regressions are correct early and
+the density ratios late, a configuration not covered, $\sqrt n$ times the bias
+grows without bound and coverage deteriorates with $n$, as it does when every
+nuisance is misspecified.
 
 Table~\ref{tab:sim1-joint} reports the joint coverage of the six subgroup
 contrasts and the rejection rate of the homogeneity test. Marginal 95\%
