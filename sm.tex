@@ -551,21 +551,28 @@ Design (outcome; exposure years) & Zone & Estimate & Marginal 95\% CI & Simultan
 
 \begin{figure}[H]
 \centering
-% \includegraphics[width=\textwidth]{figures/web_case_ecozone}
-\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
-  \todo{figures/web\_case\_ecozone: three-panel version of main-text
-  Figure~2 for the 2022 ($T=2$), 2023 ($T=2$), and 2024 ($T=3$) designs}}}
-\caption{Case study. Estimated change in uncomplicated malaria incidence
-(cases per 100,000 people) under policies that reduce deforestation by 1\%
-to 5\% in every exposure year, relative to no intervention, by ecological
-zone and for all healthsheds combined, for the 2022 outcome year (left; exposure
-years 2020--2021), the 2023 outcome year (centre; exposure years
-2021--2022), and the 2024 outcome year with a three-year history (right;
-exposure years 2021--2023). Targeted estimator (Algorithm~1) pooled over 40
-multiple imputations; bars are marginal and simultaneous 95\% confidence
-intervals.}
+\includegraphics[width=\textwidth]{figures/web_case_ecozone}
+% \fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+%   \todo{figures/web\_case\_ecozone: three-panel version of main-text
+%   Figure~2 for the 2022 ($T=2$), 2023 ($T=2$), and 2024 ($T=3$) designs}}}
+\caption{Estimated change in uncomplicated malaria incidence
+(cases per 100,000 person-years) under policies that reduce deforestation by 1\% to
+5\% in every exposure year, relative to no intervention, by ecological zone and
+for all healthsheds combined, for the 2022 outcome year (with 2020--2021 as
+exposure years), the 2023 outcome year (with 2021--2022 exposure years), what's
+shown in the main manuscript (2024 outcome year with 2022--2023 exposure years),
+and the 2024 outcome year with a three-year history.}
 \label{fig:web-ecozone}
 \end{figure}
+
+These estimates are, like those shown in the main manuscript, TMLEs (Algorithm
+1) with missing data on any data before the final outcome year imputed 40 times
+using multiple imputations chained equations using a random forest conditional
+mean regression model with partial means matching and number of imputation value
+donors $k=10$. Results were combined using Rubin's rules after estimating TMLEs
+for each imputed dataset. Inference across the range of ecozones and the range
+of the proportional reduction is done simultaneously, but inference is not
+simultaneous across the different outcomes (columns).
 
 \subsection{Effect modification by baseline forest cover}
 
