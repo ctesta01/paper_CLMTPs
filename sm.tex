@@ -515,37 +515,39 @@ longer history; effective sample sizes under the 5\% policy by design.}
 
 Web Table~\ref{tab:web-ecozone} reports the estimated subgroup contrasts by
 ecological zone under the 5\% deforestation-reduction policy for all four
-designs, with marginal and simultaneous 95\% confidence intervals and the
-homogeneity test of Algorithm~2. Web
+designs, with 95\% confidence intervals and the homogeneity test of
+Algorithm~2, and Web Table~\ref{tab:web-ecozone-irr} reports the same
+contrasts on the incidence rate ratio scale. Web
 Figure~\ref{fig:web-ecozone} displays the contrasts under reductions of
 1\% to 5\% for the three additional designs, in the format of Figure~2 of
 the main text.
 
+% Both tables are written by code/07_discrete_CLMTPs/04_sm_tables.R from the
+% pooled outputs (contrasts_by_ecozone.csv, irr_by_ecozone.csv,
+% heterogeneity_tests.csv); edit the script, not the .tex files.
 \begin{table}[H]
 \caption{Case study. Estimated change in uncomplicated malaria incidence
 (cases per 100,000 people) under a 5\% reduction in deforestation in every
-exposure year, relative to no intervention, by ecological zone and for all
-healthsheds combined, for each analytic design. Targeted estimator
-(Algorithm~1) pooled over 40 multiple imputations; marginal and simultaneous
-(Algorithm~2) 95\% confidence intervals; $p_{\mathrm{hom}}$ is the $p$-value
-of the homogeneity test across zones.}
+exposure year, relative to no intervention (positive values indicate more
+cases under reduced deforestation), by ecological zone and for all
+healthsheds combined, for each analytic design. $p_{\mathrm{hom}}$ is the
+$p$-value of the pooled Wald test of homogeneity across the four zones.}
 \label{tab:web-ecozone}
 \begin{center}
 \footnotesize\setstretch{1}
-\begin{tabular}{llrcc}
-\hline
-Design (outcome; exposure years) & Zone & Estimate & Marginal 95\% CI & Simultaneous 95\% CI \\
-\hline
-\multicolumn{5}{l}{2022; 2020--2021 ($T=2$)} \\
-\multicolumn{5}{c}{$\cdots$} \\
-\multicolumn{5}{l}{2023; 2021--2022 ($T=2$)} \\
-\multicolumn{5}{c}{$\cdots$} \\
-\multicolumn{5}{l}{2024; 2022--2023 ($T=2$; main text)} \\
-\multicolumn{5}{c}{$\cdots$} \\
-\multicolumn{5}{l}{2024; 2021--2023 ($T=3$)} \\
-\multicolumn{5}{c}{$\cdots$} \\
-\hline
-\end{tabular}
+\input{tables/tab_web_ecozone_contrast.tex}
+\end{center}
+\end{table}
+
+\begin{table}[H]
+\caption{Case study. Incidence rate ratio of uncomplicated malaria under a
+5\% reduction in deforestation in every exposure year, relative to no
+intervention, by ecological zone and for all healthsheds combined, for each
+analytic design.}
+\label{tab:web-ecozone-irr}
+\begin{center}
+\footnotesize\setstretch{1}
+\input{tables/tab_web_ecozone_irr}
 \end{center}
 \end{table}
 
@@ -574,100 +576,103 @@ for each imputed dataset. Inference across the range of ecozones and the range
 of the proportional reduction is done simultaneously, but inference is not
 simultaneous across the different outcomes (columns).
 
-\subsection{Effect modification by baseline forest cover}
+% \subsection{Effect modification by baseline forest cover}
 
-Web Figure~\ref{fig:web-forest} displays the estimated conditional contrast
-as a function of baseline forest cover for the three additional designs, in
-the format of Figure~3 of the main text, and Web
-Table~\ref{tab:web-forest-slope} reports the working-model projection
-coefficients and the within-working-model homogeneity test for all four
-designs.
+% Web Figure~\ref{fig:web-forest} displays the estimated conditional contrast
+% as a function of baseline forest cover for the three additional designs, in
+% the format of Figure~3 of the main text, and Web
+% Table~\ref{tab:web-forest-slope} reports the working-model projection
+% coefficients and the within-working-model homogeneity test for all four
+% designs.
 
-\begin{figure}[H]
-\centering
-% \includegraphics[width=\textwidth]{figures/web_case_forest_cover}
-\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
-  \todo{figures/web\_case\_forest\_cover: main-text Figure~3 layout, one
-  column per design}}}
-\caption{Case study. Estimated change in uncomplicated malaria incidence
-(cases per 100,000 people) under a 5\% reduction in deforestation as a
-function of baseline forest cover (percent of healthshed area), from the
-CLMTP DR-Learner (Algorithm~3), for the 2022 ($T=2$), 2023 ($T=2$), and
-2024 ($T=3$) designs (columns). Dark bands are pointwise 95\% intervals;
-light bands are uniform 95\% bands over the grid; rug marks show the
-distribution of baseline forest cover. Pooled over 40 multiple imputations.}
-\label{fig:web-forest}
-\end{figure}
+% \begin{figure}[H]
+% \centering
+% % \includegraphics[width=\textwidth]{figures/web_case_forest_cover}
+% \fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+%   \todo{figures/web\_case\_forest\_cover: main-text Figure~3 layout, one
+%   column per design}}}
+% \caption{Case study. Estimated change in uncomplicated malaria incidence
+% (cases per 100,000 people) under a 5\% reduction in deforestation as a
+% function of baseline forest cover (percent of healthshed area), from the
+% CLMTP DR-Learner (Algorithm~3), for the 2022 ($T=2$), 2023 ($T=2$), and
+% 2024 ($T=3$) designs (columns). Dark bands are pointwise 95\% intervals;
+% light bands are uniform 95\% bands over the grid; rug marks show the
+% distribution of baseline forest cover. Pooled over 40 multiple imputations.}
+% \label{fig:web-forest}
+% \end{figure}
 
-\begin{table}[H]
-\caption{Case study. Working-model projection of the conditional contrast
-onto baseline forest cover (Section~3.5 of the main text) for each analytic
-design: projected slope per 10 percentage points of baseline forest cover
-with 95\% confidence interval, and the $p$-value of the within-working-model
-homogeneity test.}
-\label{tab:web-forest-slope}
-\begin{center}
-\small\setstretch{1}
-\begin{tabular}{lcrcc}
-\hline
-Design (outcome year; exposure years) & Basis & Slope & 95\% CI & $p_{\mathrm{hom}}$ \\
-\hline
-2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-\hline
-\end{tabular}
-\end{center}
-\end{table}
+% \begin{table}[H]
+% \caption{Case study. Working-model projection of the conditional contrast
+% onto baseline forest cover (Section~3.5 of the main text) for each analytic
+% design: projected slope per 10 percentage points of baseline forest cover
+% with 95\% confidence interval, and the $p$-value of the within-working-model
+% homogeneity test.}
+% \label{tab:web-forest-slope}
+% \begin{center}
+% \small\setstretch{1}
+% \begin{tabular}{lcrcc}
+% \hline
+% Design (outcome year; exposure years) & Basis & Slope & 95\% CI & $p_{\mathrm{hom}}$ \\
+% \hline
+% 2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% \hline
+% \end{tabular}
+% \end{center}
+% \end{table}
 
-\subsection{Spatial effect modification}
+% \subsection{Spatial effect modification}
 
-Web Figure~\ref{fig:web-spatial} shows the spatially smoothed conditional
-contrast across Madagascar for the three additional designs, in the format
-of Figure~4 of the main text.
+% Web Figure~\ref{fig:web-spatial} shows the spatially smoothed conditional
+% contrast across Madagascar for the three additional designs, in the format
+% of Figure~4 of the main text.
 
-\begin{figure}[H]
-\centering
-% \includegraphics[width=\textwidth]{figures/web_case_spatial}
-\fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
-  \todo{figures/web\_case\_spatial: main-text Figure~4 layout at the
-  100~km bandwidth, one map per design}}}
-\caption{Case study. Spatially smoothed estimate of the change in
-uncomplicated malaria incidence (cases per 100,000 people) under a 5\%
-reduction in deforestation, from the CLMTP DR-Learner with latitude and
-longitude as effect modifiers and a kernel-weighted local smoother (100~km
-bandwidth) as the second stage, for the 2022 ($T=2$), 2023 ($T=2$), and
-2024 ($T=3$) designs. Blue indicates fewer cases under less deforestation.
-Filled dots mark locations where the uniform 95\% band over the map excludes
-zero; open dots where only the pointwise interval does; grey areas have an
-effective sample size below 50. Spatially robust (100~km) variance; pooled
-over 40 multiple imputations.}
-\label{fig:web-spatial}
-\end{figure}
+% \begin{figure}[H]
+% \centering
+% % \includegraphics[width=\textwidth]{figures/web_case_spatial}
+% \fbox{\parbox[c][0.45\textheight][c]{0.95\textwidth}{\centering
+%   \todo{figures/web\_case\_spatial: main-text Figure~4 layout at the
+%   100~km bandwidth, one map per design}}}
+% \caption{Case study. Spatially smoothed estimate of the change in
+% uncomplicated malaria incidence (cases per 100,000 people) under a 5\%
+% reduction in deforestation, from the CLMTP DR-Learner with latitude and
+% longitude as effect modifiers and a kernel-weighted local smoother (100~km
+% bandwidth) as the second stage, for the 2022 ($T=2$), 2023 ($T=2$), and
+% 2024 ($T=3$) designs. Blue indicates fewer cases under less deforestation.
+% Filled dots mark locations where the uniform 95\% band over the map excludes
+% zero; open dots where only the pointwise interval does; grey areas have an
+% effective sample size below 50. Spatially robust (100~km) variance; pooled
+% over 40 multiple imputations.}
+% \label{fig:web-spatial}
+% \end{figure}
 
-\subsection{Policy support diagnostics}
+% It would be nice to have policy support diagnostics, but I will let the 
+% co-authors tell me if they want that to happen 
+% 
+% \subsection{Policy support diagnostics}
 
-\begin{table}[H]
-\caption{Case study. Effective sample size $\{\sum_i \widehat\omega_{T,i}\}^2
-/ \sum_i \widehat\omega_{T,i}^2$ of the estimated cumulative density ratios
-under deforestation reductions of 1\% to 5\%, by analytic design, as a
-fraction of the number of healthsheds.}
-\label{tab:web-ess}
-\begin{center}
-\small\setstretch{1}
-\begin{tabular}{lccccc}
-\hline
-Design (outcome year; exposure years) & 1\% & 2\% & 3\% & 4\% & 5\% \\
-\hline
-2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
-\hline
-\end{tabular}
-\end{center}
-\end{table}
+% \begin{table}[H]
+% \caption{Case study. Effective sample size $\{\sum_i \widehat\omega_{T,i}\}^2
+% / \sum_i \widehat\omega_{T,i}^2$ of the estimated cumulative density ratios
+% under deforestation reductions of 1\% to 5\%, by analytic design, as a
+% fraction of the number of healthsheds.}
+% \label{tab:web-ess}
+% \begin{center}
+% \small\setstretch{1}
+% \begin{tabular}{lccccc}
+% \hline
+% Design (outcome year; exposure years) & 1\% & 2\% & 3\% & 4\% & 5\% \\
+% \hline
+% 2022; 2020--2021 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2023; 2021--2022 ($T=2$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2024; 2022--2023 ($T=2$; main text) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% 2024; 2021--2023 ($T=3$) & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ & $\cdots$ \\
+% \hline
+% \end{tabular}
+% \end{center}
+% \end{table}
 
 \bibliographystyle{apalike}
 \bibliography{refs_clmtp}
