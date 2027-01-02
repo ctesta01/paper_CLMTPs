@@ -2,18 +2,20 @@
 % Efficient estimation of the conditional effects of longitudinal modified
 % treatment policies -- Biometrics (Biometric Methodology) manuscript
 %
-% Compiles with the journal class  biom.cls  (referee option) when it is on
-% the TeX path; otherwise falls back to article in a Biometrics-like referee
-% layout (12pt, 1in margins, double spaced, ~25 lines/page) so that page
-% counts against the 25-page limit are meaningful.
+% Compiles with the journal class  biom.cls  (referee option) when it is
+% available on the TeX path; otherwise falls back to article in a
+% Biometrics-like referee layout (12pt, 1in margins, double spaced, ~25
+% lines/page).
 %
-% Biometrics conventions implemented here:
+% Pay attention to the 25 page limit for Biometrics ! 
+%
+% Biometrics format rules:
 %   * abstract <= 225 words, no math; <= 6 keywords, alphabetical
 %   * no footnotes; proofs and long derivations in the Web Appendix (sm.tex)
-%   * tables and figures are placed in the source where first cited; the
+%   * tables and figures are placed in the source where first cited, and the
 %     endfloat package (loaded by biom.cls in referee mode, and by the
 %     fallback) moves them to the end and leaves "[Table n about here]" markers
-%   * "Supporting Information" and "Data Availability Statement" sections
+%   * "Supporting Information" and "Data Availability Statement" sections go 
 %     before the references
 % =============================================================================
 \IfFileExists{biom.cls}{%
@@ -929,7 +931,7 @@ D_{\beta,\d_0}$.
 \label{thm:msm}
 Suppose Assumptions~\ref{assump:consistency}--\ref{assump:baseline-v} hold,
 $M$ is nonsingular, $h$ and $\mathrm{b}$ are bounded, the pseudo-outcomes are
-cross-fitted, the cumulative estimated ratios are bounded in probability, and
+cross-fitted, the cumulative estimated ratios are stochastically bounded (in $P_0$-probability), and
 $\sum_{s=1}^{T}\|\widehat r_s^{\d}-r_s^{\d}\|_2\|\widehat
 m_s^{\d}-m_s^{\d}\|_2 = o_p(n^{-1/2})$ in the marginal $L_2(P_0)$ norm. Then
 $\widehat\beta_{\d}-\beta_{\d} = - \Pn\{D_{\beta,\d}\} + o_p(n^{-1/2})$, so
@@ -1028,36 +1030,36 @@ correct at the early time points and the sequential regressions at the late
 ones, which is one of the configurations covered by the $(T+1)$-fold robustness,
 the same holds. When instead the sequential regressions are correct early and
 the density ratios late, a configuration not covered, $\sqrt n$ times the bias
-grows without bound and coverage deteriorates with $n$, as it does when every
+grows in an uncontrolled manner and coverage deteriorates with $n$, as it does when every
 nuisance is misspecified.
 
 Table~\ref{tab:sim1-joint} reports the joint coverage of the six subgroup
-contrasts and the rejection rate of the homogeneity test. Marginal 95\%
+contrasts and the rejection rate of the test for homogeneity. Marginal 95\%
 intervals cover all six contrasts simultaneously only about 75\% of the time,
 whereas the max-$|Z|$ intervals of Algorithm~\ref{alg:simultaneous} attain
 joint coverage of 0.93--0.97 once $n\geq 400$ in every correctly specified
 configuration. Because the subgroup estimators are only weakly correlated
 (mean off-diagonal correlation about 0.22), the max-$|Z|$ critical value
 (2.61) is close to the Bonferroni value (2.64) and the two adjustments
-perform similarly here (Web Appendix Figure~2); the gain from the max-$|Z|$
-construction would be larger for more strongly overlapping subgroups. The
-homogeneity test has size between 0.04 and 0.07 under no effect modification
-in every configuration, including those with the super learner, and power
-that rises from 0.16--0.27 at $n=200$ to above 0.99 at $n\geq 3{,}200$ under
-moderate effect modification, and exceeds 0.95 for $n\geq 400$ under large
-effect modification. The full simulation results are summarized in Web
+perform similarly here (Web Appendix Figure~2). The gain from the max-$|Z|$
+construction would be larger for more strongly overlapping/correlated subgroups. 
+The homogeneity test has size between 0.04 and 0.07 under no effect modification
+in every configuration, including those with the super learner, and power that
+rises from 0.16--0.27 at $n=200$ to above 0.99 at $n\geq 3{,}200$ under moderate
+effect modification, and exceeds 0.95 for $n\geq 400$ under large effect
+modification. The full simulation results are summarized in Web
 Table~2.
 
 \begin{table}[htbp]
 \caption{Simulation study 1. Monte Carlo performance of the one-step and
-targeted subgroup CLMTP estimators for one subgroup in the three-time-point
+targeted subgroup CLMTP estimators for one subgroup in the three time point
 design ($T=3$) with large effect modification, by data-generating process
-(DGP), nuisance estimator (GLM, correctly specified generalized linear
-models; SL, super learner), and sample size $n$. Bias and mean squared error
-(MSE) are relative to the true subgroup contrast; MC SD is the Monte Carlo
+(DGP), nuisance estimator (GLM = generalized linear
+models; SL = super learner), and sample size $n$. Bias and mean squared error
+(MSE) are relative to the true subgroup contrasts. MC SD is the Monte Carlo
 standard deviation of the estimates and Mean SE the mean of the estimated
-standard errors; coverage is the empirical coverage of nominal 95\% marginal
-confidence intervals. 1,000 Monte Carlo replicates per row.}
+standard errors. Coverage is the empirical coverage of nominal 95\% marginal
+confidence intervals. 1,000 Monte Carlo replicates were simulated per row.}
 \label{tab:sim1-subgroup}
 \begin{center}
 \setstretch{1}\small
@@ -1071,9 +1073,9 @@ marginal 95\% intervals and of the simultaneous 95\% intervals of
 Algorithm~\ref{alg:simultaneous}, and the rejection rate of the homogeneity
 test under no effect modification (size) and under large effect modification
 (power), in the three-time-point design ($T=3$), by data-generating process
-(DGP), nuisance estimator (GLM, correctly specified generalized linear
-models; SL, super learner), and sample size $n$. 1,000 Monte Carlo
-replicates per row.}
+(DGP), nuisance estimator (GLM = generalized linear
+models, SL = super learner), and sample size $n$. 1,000 Monte Carlo
+simulations per row.}
 \label{tab:sim1-joint}
 \begin{center}
 \setstretch{1}\small
@@ -1083,18 +1085,21 @@ replicates per row.}
 
 \subsection{CLMTP DR-Learner}\label{subsec:sim-drlearner}
 
-We assessed the DR-Learner of Algorithm~\ref{alg:drlearner} with three exposure time
-points ($T=3$) and a continuous effect modifier $V$, using \todo{second-stage
-learner, e.g.\ a local linear smoother / smoothing spline} and \todo{nuisance
-learners}. Figure~\ref{fig:sim2-drlearner} displays the estimated conditional
-contrast $\widehat\tau_{\mathrm{dr}}(v)$ with pointwise and uniform
-uncertainty intervals over the support of $V$ for one replicate, together
-with the empirical coverage of the intervals across replicates as a function
-of $v$. \todo{Summarize: oracle-equivalent behaviour at moderate $n$;
-coverage of the intervals in the interior versus near the boundary of the
-support; the effect of nuisance misspecification at individual time points
-consistent with Remark~\ref{rem:multiple-robustness}.} Additional
-configurations are reported in Web Appendix~E.
+We assessed the CLMTP DR-Learner (Algorithm~\ref{alg:drlearner}) with three
+exposure time points ($T=3$) and a continuous variable representing baseline forest cover 
+as an effect modifier $V$, under the same data-generating processes and
+nuisance estimators as Simulation study~1 (Web Appendix~E). Under the simple
+process $\tau(v)$ is linear in $v$, and quadratic in the complex DGP.  
+Different approaches to the second stage were fitted to the same cross-fitted contrast
+pseudo-outcome, so that we obtained working-model projections onto
+linear, quadratic, and natural cubic spline bases, with max-$|Z|$ uniform
+bands over a grid of 45 values of $v$, with multiplier-bootstrap
+uniform confidence bands. Figure~\ref{fig:sim2-drlearner} shows for the complex
+DGP with super learner nuisance estimates and $n=2{,}000$ the spline
+working-model estimate $\widehat\tau_{\mathrm{dr}}(v)$ with pointwise and
+uniform 95\% intervals for one replicate, together with the empirical
+coverage of $\tau(v)$ by the pointwise intervals and by the uniform band as
+a function of $v$ across 500 replicates. 
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=\textwidth]{figures/sim2_drlearner}
@@ -1104,8 +1109,7 @@ the true contrast (dashed), pointwise 95\% intervals (dark), and a uniform
 95\% band (light). Right: empirical coverage across Monte Carlo replicates,
 as a function of $v$, of the pointwise intervals for the truth (solid) and
 for the working-model projection (dotted), and of the uniform band for the
-truth at all $v$ simultaneously (dashed); the horizontal lines mark the
-nominal 95\% level.}
+truth at all $v$ simultaneously (dashed).}
 \label{fig:sim2-drlearner}
 \end{figure}
 
@@ -1126,78 +1130,74 @@ incidence rates at 2,773 health facilities, allowing for effect
 heterogeneity by ecological zone, by baseline forest cover, and by spatial
 location. The analysis reported here takes 2024 as the outcome year and the
 two preceding years, 2022 and 2023, as the exposure history ($T=2$ in the
-notation of Section~\ref{sec:setup}), with baseline covariates measured at
-the end of 2021. Analyses of the 2022 and 2023 outcome years with the same
-two-year history, and of the 2024 outcome year with a three-year history
-($T=3$), are reported in Web Appendix~G and lead to the same qualitative
-conclusions. The unit of analysis is
-each health facility's geographic catchment area (healthshed); the exposure
-$A_t$ is annual forest loss in the healthshed in exposure year $t$
-\todo{define units}; the outcome $Y$ is the annualized malaria incidence rate
-in 2024; baseline confounders $L_1$ include elevation, spatial
-location (latitude and longitude), ecological zone, and baseline forest cover;
-and time-varying confounders $L_t$ include temperature range, maximum and
+notation of Section~\ref{sec:setup}). Analyses of the 2022 and 2023 outcome
+years with the same two-year history, and of the 2024 outcome year with a
+three-year history ($T=3$), are reported in Web Appendix~G and lead to the same
+qualitative conclusions. The unit of analysis is each health facility's
+geographic catchment area (healthshed). The exposure
+$A_t$ is a signed measure of annual forest loss in the healthshed in exposure year $t$.
+The outcome $Y$ is the annualized malaria incidence rate
+in 2024. Baseline confounders $L_1$ include elevation, spatial
+location (latitude and longitude), ecological zone, and baseline forest cover, with
+and time-varying confounders $L_t$ including temperature range, maximum and
 minimum temperature, number of rainy days (exceeding 2mm), and longest wet
-spell. A more detailed listing of the data sources and covariates used is
+spell by year. A more detailed listing of the data sources and covariates used is
 available in Web Appendix~F.
 
 We contrasted the policy $\d_1$ that reduces annual forest loss in every
 healthshed and year by 5\% according to Example~\ref{ex:policy}, with the policy
 $\d_0$ of no intervention; healthsheds with no forest loss in a year are
-unaffected by $\d_1$. \todo{We should report on the support-condition and
-effective-sample-size diagnostics that motivated the 5\% choice} Nuisance functions were estimated by cross-fitted super
-learning using the R package \texttt{\{modulatR\}}.
+unaffected by $\d_1$. Nuisance functions were estimated by cross-fitted super
+learning using the R package \texttt{\{nadir\}}.
 
 \subsection{Effect modification by ecological zone}
 
 We estimated subgroup CLMTP contrasts with ecological zone as the suspected
-effect modifier using the targeted estimator of Algorithm~\ref{alg:discrete}.
+effect modifier using TMLEs as described in Algorithm~\ref{alg:discrete}.
 Figure~\ref{fig:case-discrete} displays the estimated contrasts by zone with
 marginal and simultaneous 95\% confidence intervals. The estimated marginal
-contrast was YY.Y (95\% CI: YY.Y, YY.Y) cases per 1,000 person-years, and
-the zone-specific contrasts ranged from YY.Y (YY.Y, YY.Y) in the \todo{zone}
-to YY.Y (YY.Y, YY.Y) in the \todo{zone}. The test of the null hypothesis that
-ecological zone plays no role in explaining the effect of deforestation on
-malaria incidence at the yearly time scale (Algorithm~\ref{alg:simultaneous})
-gave $\chi^2_{K-1} = $ YY.Y ($p = $ 0.YY).
+contrast was 5.9 (95\% CI: $-27.0$, 38.8) cases per 100,000 person-years, and
+the zone-specific contrasts ranged from $-1.0$ ($-36.1$, 34.1) in the
+subhumid highlands to 23.2 ($-40.6$, 87.0) in the dry deciduous forest. The
+test of the null hypothesis that ecological zone plays no role in explaining
+the effect of deforestation on malaria incidence at the yearly time scale
+(Algorithm~\ref{alg:simultaneous}) gave $p_{\text{hom}} = $ 0.93.
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=\textwidth]{figures/case_ecozone}
-\caption{Case study. Estimated change in uncomplicated malaria incidence
+\caption{Estimated change in uncomplicated malaria incidence
 (cases per 100,000 people) in 2024 under policies that reduce deforestation
 in 2022--2023 by 1\% to 5\% in every exposure year, relative to no
-intervention, by ecological zone and for all healthsheds
-combined. Population-weighted targeted estimator (Algorithm~\ref{alg:discrete})
-pooled over 40 multiple imputations; bars are marginal and simultaneous
-(Algorithm~\ref{alg:simultaneous}) 95\% confidence intervals.}
+intervention, by ecological zone and for all ecological areas 
+combined. The results are population weighted TMLEs (Algorithm~\ref{alg:discrete})
+pooled over 40 imputations, and the uncertainty bars are
+simultaneous (Algorithm~\ref{alg:simultaneous}) 95\% confidence intervals.}
 \label{fig:case-discrete}
 \end{figure}
 
 \subsection{Effect modification by baseline forest cover}
 
-We estimated the continuous CLMTP contrast with baseline forest cover as the
-effect modifier using the DR-Learner of Algorithm~\ref{alg:drlearner} with a
-\todo{second-stage smoother} and summarized it with the working-model
-projection of Section~\ref{subsec:msm} onto \todo{a linear basis / a
-natural cubic spline basis}. Figure~\ref{fig:case-forest} displays the
-estimated conditional contrast curve with pointwise and uniform 95\%
-intervals and the fitted working-model summary. The projected slope was YY.Y
-(YY.Y, YY.Y) per 10 percentage points of baseline forest cover, and the
-within-working-model test of homogeneity gave $p = $ 0.YY.
+We estimated the continuous CLMTP contrast with baseline forest cover
+(percent of healthshed area) as the effect modifier using the DR-Learner of
+Algorithm~\ref{alg:drlearner}, with working-model projections of
+Section~\ref{subsec:msm} onto linear, quadratic, and cubic polynomial bases
+and a local-linear second stage as summaries. Figure~\ref{fig:case-forest}
+shows estimated conditional contrasts under the 5\% reduction policy, 
+with pointwise and uniform 95\% intervals (computed using a grid of 
+effect modifier values). None of the
+second stages used in the DR-Learner approach yielded evidence of 
+effect modification, with every confidence interval containing zero over the
+observed range of forest cover, and the polynomial projections are essentially
+flat. A formal test of the linear MSM model fails to reject the 
+null hypothesis of no effect heterogeneity ($p$ = 0.77).
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=\textwidth]{figures/case_forest_cover}
-\caption{Case study. Estimated change in uncomplicated malaria incidence
+\caption{Estimated change in uncomplicated malaria incidence
 (cases per 100,000 people) as a function of baseline forest cover (percent
 of healthshed area), for reductions in deforestation of 1\% to 5\% (columns),
 from the CLMTP DR-Learner (Algorithm~\ref{alg:drlearner}) for the 2024 outcome
-year with exposure years 2022--2023 ($T=2$). Rows: working-model projections onto
-linear, quadratic, and cubic bases (Section~\ref{subsec:msm}) and a
-local-linear second stage with bandwidth 0.5 standard deviations. Dark
-bands are pointwise 95\% intervals; light bands are uniform 95\% bands over
-the grid. Rug marks show the distribution of baseline forest cover. Pooled
-over 40 multiple imputations. \todo{Choose the one or two rows to keep and
-move the rest to Web Appendix G.}}
+year with exposure years 2022--2023 ($T=2$). }
 \label{fig:case-forest}
 \end{figure}
 
@@ -1215,17 +1215,17 @@ Figure~\ref{fig:case-discrete}.}
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=0.9\textwidth]{figures/case_spatial}
-\caption{Case study. Spatial effect modification: locally smoothed estimate
+\caption{Spatial effect modification: locally smoothed estimate
 of the change in uncomplicated malaria incidence (cases per 100,000 people)
 under a 5\% reduction in deforestation, from the CLMTP DR-Learner with
 latitude and longitude as effect modifiers and a kernel-weighted local
 smoother as the second stage, at bandwidths of 50~km (left) and 100~km
-(right), for the 2024 outcome year with exposure years 2022--2023 ($T=2$). Blue
-indicates fewer cases under less deforestation. Filled dots mark locations
-where the uniform 95\% band over the map excludes zero; open dots where only
-the pointwise interval does; grey areas have an effective sample size below
-50. Spatially robust (100~km) variance; pooled over 40 multiple
-imputations.}
+(right), for the 2024 outcome year with exposure years 2022--2023 ($T=2$). 
+Filled triangles would mark locations
+where the uniform 95\% band over the map excludes zero, but none appeared in
+this outcome year with $T=2$. Open triangles mark where only
+the pointwise interval excludes 0. Grey areas have an effective sample size of fewer than 50
+clinics.}
 \label{fig:case-spatial}
 \end{figure}
 
